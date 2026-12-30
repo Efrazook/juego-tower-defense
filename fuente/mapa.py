@@ -16,10 +16,10 @@ r("O.push([t=='dune'?y-.6:y,()=>{seed=z;P[t](s,q)},x,y])","O.push([y,0,x,y,[t,s,
 a=s.index(" for(let i=0;i<(cols>12?11:5)"); b=s.index(" const v=c.createRadialGradient(cols*.42")
 s=s[:a]+" window.OUT=O.filter(o=>o[4]).map(o=>[o[4][0],+o[2].toFixed(2),+o[3].toFixed(2),+o[4][1].toFixed(2),G.indexOf(o[4][2])]);\n"+s[b:]
 s+="""
-const TR=[[-1.4,1.7],[1.2,1.5],[3,2.8]],B=[...TR,[1.7,4.7],[2.3,6.9],[4.6,7.6],[6.5,6.2],[8.3,4.6],[9.9,3],[11.7,2],[12.8,3.6],[12,5.8],[12.8,7.4]],A=[...TR,[5,2.8],[6.4,1.3],[8,2.1],[8.3,4.6],[8.2,6.7],[9.7,7.7],[11.3,6.8],[12,5.8],[12.8,7.4]],RV=[[10.6,-1],[10.8,1],[10.3,3],[10.8,5],[10.2,7.4],[10.6,10]];
+const TR=[[-1.4,1.8],[2.1,1.5],[4,2.8]],B=[...TR,[2.7,4.7],[3.3,6.9],[5.6,7.6],[7.5,6.2],[9.3,4.6],[10.9,3],[12.7,2],[14.2,3.4],[13.2,5.8],[14.2,7.4]],A=[...TR,[6,2.8],[7.4,1.3],[9,2.1],[9.3,4.6],[9.2,6.7],[10.7,7.7],[12.4,6.8],[13.2,5.8],[14.2,7.4]],RV=[[11.6,-1],[11.8,1],[11.3,3],[11.8,5],[11.2,7.4],[11.6,10]];
 const sw=p=>p.map(q=>[q[1],q[0]]);window.PATHS=[A,B];
-const go=(port)=>{const co=port?9:14,ro=port?14:9,f=port?sw:q=>q;cv.width=co*120;cv.height=ro*120;c.setTransform(1,0,0,1,0,0);
- const l={g:L[0].g,bl:L[0].bl,p:L[0].p,fl:L[0].fl,rw:.85,rc:L[0].rc,paths:[f(A),f(B)],path:f(A),river:f(RV),tw:[],en:'x',set:[['tree',8,.7,1,G],['pine',7,.7,1,G],['bush',7,.45,.7,G],['rock',4,.4,.6]]};
+const go=(port)=>{const co=port?9:16,ro=port?16:9,f=port?sw:q=>q;cv.width=co*120;cv.height=ro*120;c.setTransform(1,0,0,1,0,0);
+ const l={g:L[0].g,bl:L[0].bl,p:L[0].p,fl:L[0].fl,rw:.85,rc:L[0].rc,paths:[f(A),f(B)],path:f(A),river:f(RV),tw:[],en:'x',set:[['tree',10,.7,1,G],['pine',8,.7,1,G],['bush',7,.45,.7,G],['rock',4,.4,.6]]};
  scene(l,0,0,co*120,co,ro,port?9:5);return[cv.toDataURL('image/webp',.86).split(',')[1],OUT,l.river,l.paths]};
 window.RES=[go(0),go(1)];document.title='ok';
 </script>"""
