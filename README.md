@@ -1,8 +1,9 @@
-# Juego de defensa de torres
+# Defensa del bosque
 
 **Jugar:** https://efrazook.github.io/juego-tower-defense/
 
-Prueba jugable: coloca torres en el mapa del bosque y míralas defender el camino.
+Juego de defensa de torres. Coloca torres en el bosque, mejóralas y resiste 12 oleadas para que nadie llegue al brote.
 
-- `index.html`: el juego completo, con imágenes y tipografía incluidas.
-- `fuente/`: plantilla, imágenes y scripts con los que se arma `index.html`.
+`index.html` es el juego completo, con imágenes y tipografía incluidas. No necesita instalación.
+
+En `fuente/` está el código: `reglas.js` (torres, enemigos, oleadas), `dibujo.js` (mapa y dibujos), `principal.js` (botones y sonido) y `base.html`. `python3 armar.py` genera `index.html`, y `node equilibrio.js 1` simula partidas para ajustar la dificultad.
