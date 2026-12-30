@@ -95,11 +95,11 @@ function draw(){const w=cv.clientWidth,d=Math.min(2,devicePixelRatio||1),W=Math.
  c.drawImage(MAP,0,0,GW,GH);water();grass();for(const f of fx)if(f.k==='dust'){const k=f.t/f.l;el(f.x,f.y,.06+.13*k,.04+.08*k,`rgba(240,215,170,${.5*(1-k)})`)}
  const ring=(x,y,g,f,s)=>{el(x,y,g,g,f);c.lineWidth=.045;c.strokeStyle=s;c.stroke()};
  const pre=spot&&pick?{x:spot.x,y:spot.y,k:pick}:!spot&&!sel&&!poder&&ghost&&!ghost.t&&kind?{x:ghost.x,y:ghost.y,k:kind}:null;
- if(pre){const L=TORRES[pre.k].lv[0],bad=J.why(pre.x,pre.y)||J.gold<L.cost;ring(pre.x,pre.y,L.range,bad?'rgba(220,50,40,.13)':'rgba(255,245,190,.22)',bad?'#e2503f':'#fff3c0')}
+ if(pre){const L=J.tab[pre.k][0],bad=J.why(pre.x,pre.y)||J.gold<L.cost;ring(pre.x,pre.y,L.range,bad?'rgba(220,50,40,.13)':'rgba(255,245,190,.22)',bad?'#e2503f':'#fff3c0')}
  else if(ghost&&ghost.t&&T<ghost.t)ring(ghost.x,ghost.y,.5,'rgba(220,50,40,.3)','#e2503f');
  if(spot&&!pick)ring(spot.x,spot.y,.5+Math.sin(T*5)*.04,'rgba(255,245,190,.35)','#fff3c0');
  if(poder&&ghost)ring(ghost.x,ghost.y,PODERES[poder].r,poder==='zarza'?'rgba(120,220,110,.25)':'rgba(255,190,80,.25)','#fff3c0');
- if(sel){const N=typeof pick==='number'&&TORRES[sel.k].lv[pick];if(N&&N.range>J.st(sel).range)ring(sel.x,sel.y,N.range,'rgba(160,240,130,.18)','#b9f58f');ring(sel.x,sel.y,J.st(sel).range,'rgba(255,245,190,.22)','#ffe08a')}
+ if(sel){const N=typeof pick==='number'&&J.tab[sel.k][pick];if(N&&N.range>J.st(sel).range)ring(sel.x,sel.y,N.range,'rgba(160,240,130,.18)','#b9f58f');ring(sel.x,sel.y,J.st(sel).range,'rgba(255,245,190,.22)','#ffe08a')}
  for(const f of fx)if(f.k==='zarza')zarza(f);
  for(const q of DECO)if(q[0]===-1)obj(q[1],q[2],q[4],q[3],Math.sin(T+q[2])*.03);
  for(const f of fx)if(f.k==='goo'){c.globalAlpha=Math.min(1,(f.l-f.t)*1.5)*.85;const s=Math.min(1,f.t*9)*f.z;el(f.x,f.y,.36*s,.15*s,'#c97a14');el(f.x-.02,f.y-.02,.3*s,.11*s,'#ffb52e');el(f.x-.1,f.y-.05,.08*s,.025*s,'#ffe9a8');c.globalAlpha=1}
