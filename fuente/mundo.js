@@ -28,7 +28,7 @@ function pintaMundo(cn, w, h, alto) {
   const poza = (X, Y, s) => { const z = U * s; el2(X, Y, z * 1.08, z * .5, '#d9c98a'); el2(X, Y, z, z * .43, '#3f93ae'); el2(X, Y + z * .03, z * .9, z * .35, '#64bdd2'); el2(X - z * .3, Y - z * .1, z * .22, z * .05, '#c4eef5'); };
   const L = [], N = Math.round(w * h / (U * U) * 5.5), puestos = [];
   for (let i = 0; i < N; i++) { const X = R() * w, Y = R() * h * 1.04, [k, m] = cerca(X, Y); let v = 1e9; for (let j = 0; j < S.length; j += 4) v = Math.min(v, Math.hypot(S[j][0] - X, S[j][1] - Y)); const r = R(), s = .8 + R() * .4;
-    if (m < U * .62 || v < U * .3 || Y - pts[k][1] > 0 && Y - pts[k][1] < U * 1.35 && Math.abs(X - pts[k][0]) < U * .8 || puestos.some(p => Math.hypot(p[0] - X, (p[1] - Y) * 1.3) < U * .33)) continue; puestos.push([X, Y]);
+    if (m < U * .62 || v < U * .3 || Y - pts[k][1] > 0 && Y - pts[k][1] < U * 1.35 && Math.abs(X - pts[k][0]) < U * .8 || S.some((p, j) => j % 3 === 0 && Math.abs(p[0] - X) < U * .3 && Y > p[1] && Y - p[1] < U * .8) || puestos.some(p => Math.hypot(p[0] - X, (p[1] - Y) * 1.3) < U * .33)) continue; puestos.push([X, Y]);
     L.push([Y, [() => sello(r < .45 ? 'roble' : r < .75 ? 'pino' : r < .88 ? 'abedul' : 'arbusto', 0, X, Y, s), () => sello(r < .4 ? 'abedul' : r < .7 ? 'viejo' : r < .85 ? 'roble' : 'pasto', 1, X, Y, s), () => r < .5 ? nada(X, Y, s * .72) : sello(r < .75 ? 'tocon' : r < .9 ? 'piedras' : 'tronco', 2, X, Y, s), () => r < .42 ? cactus(X, Y, s * .8) : r < .7 ? duna(X, Y, s * .5, 0) : sello(r < .85 ? 'piedras' : 'roca', 3, X, Y, s), () => r < .5 ? palma(X, Y, s * .8) : r < .68 ? poza(X, Y, s * .36) : sello(r < .85 ? 'pasto' : 'arbusto', 4, X, Y, s), () => r < .68 ? duna(X, Y, s * .62, 1) : sello(r < .85 ? 'roca' : 'piedras', 5, X, Y, s), () => casa(X, Y, s * .72, i)][k]]); }
   L.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
   const g = q.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .45, w / 2, h / 2, Math.max(w, h) * .68); g.addColorStop(0, 'rgba(15,30,20,0)'); g.addColorStop(1, 'rgba(15,30,20,.5)'); q.fillStyle = g; q.fillRect(0, 0, w, h);
@@ -44,6 +44,8 @@ function mundo() {
   for (const k of ['mapa', 'mejoras', 'enciclopedia']) $('v_' + k).ariaPressed = vista === k; m.className = vista; m.scrollTop = 0; m.replaceChildren(); ({ mapa: vMapa, mejoras: vMejoras, enciclopedia: vEnci })[vista](m);
 }
 const nodo = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+// en teléfonos que lo permiten, pantalla completa y bloqueada en horizontal
+const completa = () => { if (!matchMedia('(pointer:coarse)').matches || !document.fullscreenEnabled || document.fullscreenElement) return; document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => { }); };
 function vMapa(m) {
   const w = m.clientWidth, h = m.clientHeight, alto = h > w; antesW = w + 'x' + h; const k = nodo('canvas'); m.append(k); pintaMundo(k, w, h, alto);
   LUGARES.forEach((L, i) => { const b = nodo('button', 'lugar' + (L.listo ? '' : ' cerrado')), e = prog.est[L.id] || []; b.style.left = SITIOS[+alto][i][0] * 100 + '%'; b.style.top = SITIOS[+alto][i][1] * 100 + '%'; b.id = 'l_' + L.id;
@@ -54,7 +56,7 @@ function ficha2() {
   const x = nodo('button', 'x', '✕'); x.ariaLabel = 'Cerrar'; x.onclick = () => { f.remove(); $('l_' + L.id).focus({ preventScroll: true }); }; f.append(x);
   if (!L.listo) f.append(nodo('p', '', 'Este lugar todavía no se puede jugar. Llega en una próxima versión.'));
   else { f.append(nodo('p', '', L.d)); const d = nodo('div', 'difs'), e = prog.est[L.id] || []; DIFICULTAD.forEach((q, i) => { const b = nodo('button', '', q.name + filaE(e[i] || 0)); b.id = 'd' + i; b.ariaPressed = i === diff; b.onclick = () => { diff = i; for (const [j, o] of [...d.children].entries()) o.ariaPressed = j === i; }; d.append(b); }); f.append(d);
-    const v = saved?.port === port && saved.wave < OLEADAS.length ? saved : null, a = nodo('div', 'acc'), bt = (t, c, fn) => { const b = nodo('button', c, t); b.onclick = fn; a.append(b); return b; }; if (v) bt('Seguir en la oleada ' + (v.wave + 1), 'main', () => begin(v)).id = 'seguir'; bt(v ? 'Partida nueva' : 'Jugar', v ? '' : 'main', () => begin()).id = 'jugar'; f.append(a); }
+    const v = saved && saved.wave < OLEADAS.length ? saved : null, a = nodo('div', 'acc'), bt = (t, c, fn) => { const b = nodo('button', c, t); b.onclick = fn; a.append(b); return b; }; if (v) bt('Seguir en la oleada ' + (v.wave + 1), 'main', () => { completa(); begin(v); }).id = 'seguir'; bt(v ? 'Partida nueva' : 'Jugar', v ? '' : 'main', () => { completa(); begin(); }).id = 'jugar'; f.append(a); }
   $('mcuerpo').append(f); (f.querySelector('.main') || x).focus({ preventScroll: true });
 }
 function vMejoras(m) {
@@ -62,7 +64,7 @@ function vMejoras(m) {
   for (const k in MEJORAS) { const M = MEJORAS[k], n = prog.mej[k] || 0, r = nodo('div', 'rama'); r.append(nodo('h3', '', M.n)); M.t.forEach((t, i) => { const b = nodo('button', 'mj' + (i < n ? ' ya' : i > n ? ' no' : libres() >= i + 1 ? ' si' : ''), '<span>' + t[0] + '</span><small>' + (i < n ? 'Lista' : EST.replace('"e"', '"e y"') + (i + 1)) + '</small>'); b.id = 'm_' + k + i; b.ariaPressed = mejSel === k + i; b.onclick = () => { mejSel = k + i; mundo(); $('m_' + k + i).focus({ preventScroll: true }); }; r.append(b); }); g.append(r); }
   if (mejSel) { const k = mejSel.slice(0, -1), i = +mejSel.at(-1), n = prog.mej[k] || 0, t = MEJORAS[k].t[i]; inf.append(nodo('b', '', t[0]), nodo('p', '', t[1])); if (i < n) inf.append(nodo('span', '', 'Ya la tienes.')); else if (i > n) inf.append(nodo('span', '', 'Primero compra la anterior de ' + MEJORAS[k].n + '.')); else if (libres() < i + 1) inf.append(nodo('span', '', 'Te faltan ' + (i + 1 - libres()) + ' estrellas.')); else { const b = nodo('button', 'main', 'Comprar por ' + (i + 1) + (i ? ' estrellas' : ' estrella')); b.id = 'comprar'; b.onclick = () => { prog.mej[k] = n + 1; guardaProg(); snd('up'); mundo(); $('m_' + k + i).focus({ preventScroll: true }); }; inf.append(b); } }
   else inf.append(nodo('p', '', 'Gana estrellas en cada dificultad y gástalas aquí. Las mejoras valen para todas tus partidas.'));
-  if (gastadas()) { const b = nodo('button', '', 'Devolver todas las estrellas'); b.id = 'devolver'; b.onclick = () => { prog.mej = {}; mejSel = null; guardaProg(); mundo(); }; inf.append(b); }
+  if (gastadas()) { const b = nodo('button', '', 'Devolver estrellas'); b.id = 'devolver'; b.onclick = () => { prog.mej = {}; mejSel = null; guardaProg(); mundo(); }; inf.append(b); }
   m.append(g, inf);
 }
 function vEnci(m) {
