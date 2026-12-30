@@ -166,7 +166,7 @@ class Partida {
       else { this.ev.push('splat'); for (const o of this.en) { if (ENEMIGOS[o.k].fly) continue; const q = this.body(o), l = Math.hypot(q.x - s.tx, q.y - s.ty); if (l < s.L.area) { this.hurt(o, s.L.dmg * (o === s.e ? 1 : .7)); o.goo = s.L.slowT; o.gooF = ENEMIGOS[o.k].boss ? .8 : s.L.slow; o.hit = .09; } }
         fx.push({ k: 'goo', x: s.tx, y: s.ty + .15, t: 0, l: 1.6, z: s.L.area / .85 }); for (let i = 0; i < 9; i++) fx.push({ k: 'd', x: s.tx, y: s.ty, vx: Math.cos(i * .7) * 1.3, vy: -1.4 + Math.sin(i * 2.1), t: 0, l: .45 }); } }
     for (const e of this.en.slice()) { const E = ENEMIGOS[e.k], p = this.body(e);
-      if (e.hp <= 0) { this.gold += E.gold; this.kills++; this.ev.push(E.boss ? 'boss' : 'pop'); fx.push({ k: 'gold', x: p.x, y: p.y - .3, vx: 0, vy: -.7, t: 0, l: .8, n: E.gold });
+      if (e.hp <= 0) { this.gold += E.gold; this.kills++; this.ev.push(E.boss ? 'boss' : 'pop'); fx.push({ k: 'cae', x: this.at(e).x, y: this.at(e).y, e: e.k, look: e.look || 1, t: 0, l: E.boss ? 2 : 1.15 }); fx.push({ k: 'gold', x: p.x, y: p.y - .3, vx: 0, vy: -.7, t: 0, l: .8, n: E.gold });
         for (let i = 0; i < 8; i++) fx.push({ k: 'puff', x: p.x, y: p.y, vx: Math.cos(i * .79) * .9 * E.size, vy: Math.sin(i * .79) * .7 - .3, t: 0, l: .5 }); for (let i = 0; i < (E.carry || 0); i++) this.spawn('rata', e.lane, e.d - .35 + i * .3); }
       else if (this.left(e) < .8) { e.gone = true; this.lives = Math.max(0, this.lives - E.hurt); this.ev.push('leak'); fx.push({ k: 'heart', x: this.end[0], y: this.end[1] - 1.2, vx: 0, vy: -.6, t: 0, l: 1, n: E.hurt }); if (!this.lives && !this.over) { this.over = 'lost'; this.ev.push('lost'); } } }
     this.en = this.en.filter(e => e.hp > 0 && !e.gone); this.shots = this.shots.filter(s => s.t < 1);
