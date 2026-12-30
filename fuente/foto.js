@@ -1,5 +1,5 @@
 const{chromium}=require('/opt/node-tools/node_modules/playwright');(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'});
-await Promise.all([[1280,800,'d'],[390,844,'m'],[740,700,'p']].map(async([w,h,n])=>{const p=await b.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>console.log('ERR',n,e.message,e.stack.split('\n')[1].slice(-60)));
+await Promise.all([[1280,800,'d'],[844,390,'m'],[740,800,'p']].map(async([w,h,n])=>{const p=await b.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>console.log('ERR',n,e.message,e.stack.split('\n')[1].slice(-60)));
 await p.goto('file://'+__dirname+'/index.html');await p.waitForSelector('#l_bosque');await p.waitForTimeout(200);await p.screenshot({path:n+'w0.png'});
 await p.evaluate(()=>{__t.prog.est.bosque=[3,2,1];localStorage.setItem('torres-progreso',JSON.stringify(__t.prog));localStorage.setItem('torres-vistos','["jabali","rata","escarabajo","sapo"]')});await p.reload();await p.waitForSelector('#l_bosque');
 await p.click('#l_bosque');await p.screenshot({path:n+'w1.png'});await p.click('.x');await p.click('#v_mejoras');await p.click('#m_flecha0');await p.click('#comprar');await p.click('#m_flecha1');await p.screenshot({path:n+'w2.png'});await p.click('#v_enciclopedia');await p.click('#e_sapo');await p.screenshot({path:n+'w3.png'});

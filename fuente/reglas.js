@@ -53,7 +53,7 @@ const OLEADAS = [
   [['escarabajo', 22, .55, 0], ['rata', 26, .35, 6], ['sapo', 5, 2, 3]],
   [['rey', 1, 1, 0], ['oso', 5, 2.4, 4], ['cuervo', 14, .8, 8], ['jabali', 20, .6, 6]]
 ];
-const DIFICULTAD = [{ name: 'Tranquila', hp: .72 }, { name: 'Normal', hp: 1 }, { name: 'Experta', hp: 1.3 }];
+const DIFICULTAD = [{ name: 'Tranquila', hp: .72 }, { name: 'Normal', hp: .95 }, { name: 'Experta', hp: 1.3 }];
 const VIDAS = 20, ORO = 230;
 
 const smooth = P => { const R = []; let len = 0; for (let i = 0; i < P.length - 1; i++) { const a = P[i - 1] || P[i], b = P[i], d = P[i + 1], e = P[i + 2] || d;
@@ -71,7 +71,7 @@ const rowFor = (a, cur, k) => { const lim = k === 'flecha' ? [[-99, -62, 5], [-6
   const now = lim.find(l => l[2] === cur); if (now && a > now[0] - 4 && a < now[1] + 4) return cur; return lim.find(l => a >= l[0] && a < l[1])[2]; };
 
 const PODERES = {
-  bellotas: { name: 'Lluvia de bellotas', info: 'Golpea a todos en la zona. Toca el mapa.', r: 1.4, dmg: 75, wait: 32 },
+  bellotas: { name: 'Lluvia de bellotas', info: 'Golpea a todos en la zona. Toca el camino.', r: 1.4, dmg: 75, wait: 32 },
   zarza: { name: 'Zarzas', info: 'Atrapa a los que caminan por 3 segundos. Toca el camino.', r: 1.5, time: 3, wait: 42 } };
 // Mejoras permanentes: cada rama se compra en orden y cuesta 1, 2 y 3 estrellas. f cambia los números de la torre o de la partida.
 const MEJORAS = {
@@ -88,7 +88,7 @@ class Partida {
     this.roads = D.roads.map(smooth); this.riv = smooth(D.river); this.end = D.roads[0].at(-1);
     const a = D.roads[0][0], b = this.end, L = Math.hypot(b[0] - a[0], b[1] - a[1]); this.lanes = [...this.roads, [[a[0], a[1], 0], [b[0], b[1], L]]];
     this.max = this.lives; this.tab = {}; for (const k in TORRES) this.tab[k] = TORRES[k].lv.map(L => { L = { ...L }; MEJORAS[k].t.slice(0, mej[k] || 0).forEach(m => m[2](L)); return L; });
-    if (saved) { Object.assign(this, { diff: saved.diff, gold: saved.gold, lives: saved.lives, max: saved.max || VIDAS, wave: saved.wave, kills: saved.kills }); for (const [k, x, y, lv, spent] of saved.towers) if (TORRES[k]) this.make(k, x, y, lv, spent); }
+    if (saved) { Object.assign(this, { diff: saved.diff, gold: saved.gold, lives: saved.lives, max: saved.max || VIDAS, wave: saved.wave, kills: saved.kills }); for (const [k, x, y, lv, spent] of saved.towers) if (TORRES[k] && this.sitio(x, y, .1)) this.make(k, x, y, lv, spent); }
   }
   save() { return { diff: this.diff, gold: this.gold, lives: this.lives, max: this.max, wave: this.wave, kills: this.kills, towers: this.TS.map(t => [t.k, t.x, t.y, t.lv, t.spent]) }; }
   make(k, x, y, lv = 0, spent = 0) { const t = { k, x, y, lv, spent, cd: .4, row: 1, face: 1, flip: 1, fire: -1, tgt: null, shot: false, poseT: 9, born: this.T, fresh: false }; this.TS.push(t); return t; }
@@ -96,18 +96,11 @@ class Partida {
   at(e, d = e.d) { const R = this.lanes[e.lane]; let lo = 0, hi = R.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; R[m][2] < d ? lo = m : hi = m; } const a = R[lo], b = R[hi], k = Math.min(1, (d - a[2]) / (b[2] - a[2] || 1)); return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k }; }
   body(e) { const p = this.at(e); p.y -= ENEMIGOS[e.k].fly ? .75 : .1; return p; }   // punto al que se apunta
   left(e) { return this.lanes[e.lane].at(-1)[2] - e.d; }
-  // Una torre cabe si su base no pisa camino, río, árboles, la semilla ni otra torre. Devuelve el motivo o ''.
-  why(x, y) {
-    if (x < .6 || y < .6 || x > this.GW - .6 || y > this.GH - .35) return 'Ahí queda fuera del mapa.';
-    if (y < 2.75) return 'Muy arriba: la torre no se vería completa.';
-    if (this.roads.some(R => near(R, x, y) < .98)) return 'Ahí taparía el camino.';
-    if (near(this.riv, x, y) < .9) return 'Ahí está el río.';
-    if (this.D.props.some(p => Math.hypot(p[1] - x, (p[2] - y) * 1.2) < (p[0] === 'bush' || p[0] === 'rock' ? .6 : .7))) return 'Ahí hay un árbol, arbusto o roca.';
-    if (Math.hypot(this.end[0] - x, this.end[1] - y) < 1.4) return 'Muy cerca de la meta.';
-    if (this.TS.some(t => Math.hypot(t.x - x, (t.y - y) * 1.1) < 1.05)) return 'Muy cerca de otra torre.';
-    return '';
-  }
-  build(k, x, y) { const c = TORRES[k].lv[0].cost; if (this.over || this.gold < c || this.why(x, y)) return null; this.gold -= c; const t = this.make(k, x, y, 0, c); t.fresh = this.clear; this.dust(t); this.ev.push('build'); return t; }
+  // Las torres van solo en los puntos del mapa. Devuelve el motivo o ''.
+  sitio(x, y, r = .75) { let b = null, m = r; for (const s of this.D.sitios) { const l = Math.hypot(s[0] - x, (s[1] - y) * 1.2); if (l < m) { m = l; b = s; } } return b; }
+  torre(s) { return this.TS.find(t => t.x === s[0] && t.y === s[1]); }
+  why(x, y) { const s = this.sitio(x, y); return !s ? 'Las torres van en los puntos con banderín.' : this.torre(s) ? 'Ese punto ya tiene una torre.' : ''; }
+  build(k, x, y) { const c = TORRES[k].lv[0].cost; if (this.over || this.gold < c || this.why(x, y)) return null; this.gold -= c; const s = this.sitio(x, y), t = this.make(k, s[0], s[1], 0, c); t.fresh = this.clear; this.dust(t); this.ev.push('build'); return t; }
   options(t) { return t.lv === 0 ? [1] : t.lv === 1 ? [2, 3] : []; }
   upgrade(t, to) { const L = TORRES[t.k].lv[to]; if (this.over || !this.options(t).includes(to) || this.gold < L.cost) return false; this.gold -= L.cost; t.spent += L.cost; t.lv = to; t.upT = this.T; this.ev.push('up'); return true; }
   // Recién puesta y sin oleada en curso se devuelve todo: sirve para deshacer.
