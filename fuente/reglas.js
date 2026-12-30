@@ -70,9 +70,12 @@ const CRY = t => ({ x: t.x, y: t.y + .14 - 1470 * u });
 const rowFor = (a, cur, k) => { const lim = k === 'flecha' ? [[-99, -62, 5], [-62, -20, 4], [-20, 18, 1], [18, 60, 2], [60, 99, 3]] : [[-99, -42, 5], [-42, -20, 4], [-20, 10, 1], [10, 38, 2], [38, 99, 3]];
   const now = lim.find(l => l[2] === cur); if (now && a > now[0] - 4 && a < now[1] + 4) return cur; return lim.find(l => a >= l[0] && a < l[1])[2]; };
 
+const PODERES = {
+  bellotas: { name: 'Lluvia de bellotas', info: 'Golpea a todos en la zona. Toca el mapa.', r: 1.4, dmg: 75, wait: 32 },
+  zarza: { name: 'Zarzas', info: 'Atrapa a los que caminan por 3 segundos. Toca el camino.', r: 1.5, time: 3, wait: 42 } };
 class Partida {
   constructor(D, GW, GH, diff = 1, saved) {
-    Object.assign(this, { D, GW, GH, diff, gold: ORO, lives: VIDAS, wave: 0, clear: true, over: null, T: 0, en: [], TS: [], shots: [], fx: [], queue: [], ev: [], kills: 0, n: 0 });
+    Object.assign(this, { D, GW, GH, diff, gold: ORO, lives: VIDAS, wave: 0, clear: true, over: null, T: 0, en: [], TS: [], shots: [], fx: [], queue: [], ev: [], kills: 0, n: 0, pcd: {}, caen: [], esp: 0 });
     this.roads = D.roads.map(smooth); this.riv = smooth(D.river); this.end = D.roads[0].at(-1);
     const a = D.roads[0][0], b = this.end, L = Math.hypot(b[0] - a[0], b[1] - a[1]); this.lanes = [...this.roads, [[a[0], a[1], 0], [b[0], b[1], L]]];
     if (saved) { Object.assign(this, { diff: saved.diff, gold: saved.gold, lives: saved.lives, wave: saved.wave, kills: saved.kills }); for (const [k, x, y, lv, spent] of saved.towers) if (TORRES[k]) this.make(k, x, y, lv, spent); }
@@ -103,10 +106,18 @@ class Partida {
   dust(t) { for (let i = 0; i < 10; i++) this.fx.push({ k: 'puff', x: t.x, y: t.y, vx: Math.cos(i * .63) * 1.2, vy: Math.sin(i * .63) * .5, t: 0, l: .45 }); }
   get canCall() { return !this.over && this.wave < OLEADAS.length && !this.queue.length; }
   bonus() { return 22 + this.wave * 5; }
-  early() { return this.clear ? 0 : 15; }
+  // premio por llamar antes: baja de 25 a 0 en 20 segundos desde que se puede llamar
+  early() { return this.wave && this.canCall ? Math.round(25 * Math.max(0, 1 - (this.esp || 0) / 20)) : 0; }
+  // poderes: se apuntan al mapa y despues se recargan
+  power(k, x, y) {
+    const Q = PODERES[k]; if (this.over || (this.pcd[k] || 0) > 0) return false; this.pcd[k] = Q.wait; this.ev.push(k);
+    if (k === 'bellotas') { for (let i = 0; i < 14; i++) { const a = i * 2.4, r = Q.r * Math.sqrt((i + .5) / 14); this.fx.push({ k: 'bell', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r * .8, t: -i * .07, l: .75 }); } for (let i = 0; i < 4; i++) this.caen.push({ x, y, at: this.T + .45 + i * .25, d: Q.dmg / 4 * (1 + this.wave * .13) }); }
+    else { this.fx.push({ k: 'zarza', x, y, r: Q.r, t: 0, l: Q.time }); for (const e of this.en) { if (ENEMIGOS[e.k].fly) continue; const p = this.at(e); if (Math.hypot(p.x - x, p.y - y) < Q.r) { e.root = ENEMIGOS[e.k].boss ? 1 : Q.time; e.imm = 2.5; } } }
+    return true;
+  }
   call() {
     if (!this.canCall) return false;
-    if (!this.clear) this.gold += this.bonus() + this.early();
+    this.gold += this.early() + (this.clear ? 0 : this.bonus()); this.esp = 0;
     const w = OLEADAS[this.wave++]; this.clear = false; for (const t of this.TS) t.fresh = false;
     for (const [k, n, gap, wait] of w) for (let i = 0; i < n; i++) this.queue.push({ k, at: this.T + wait + i * gap });
     this.queue.sort((a, b) => a.at - b.at); this.ev.push('wave'); return true;
@@ -152,6 +163,8 @@ class Partida {
   }
   step(dt) {
     this.T += dt; const T = this.T, fx = this.fx;
+    this.esp = this.canCall ? (this.esp || 0) + dt : 0; for (const k in this.pcd) this.pcd[k] -= dt;
+    this.caen = this.caen.filter(b => { if (b.at > T) return true; this.ev.push('splat'); for (const e of this.en) { const p = this.at(e); if (Math.hypot(p.x - b.x, p.y - b.y) < PODERES.bellotas.r + .2) { this.hurt(e, b.d); e.hit = .08; } } return false; });
     while (this.queue.length && this.queue[0].at <= T) { const q = this.queue.shift(); this.spawn(q.k, ENEMIGOS[q.k].fly ? 2 : this.n++ % 2); }
     for (const e of this.en) { const E = ENEMIGOS[e.k]; e.goo -= dt; e.hit -= dt; e.ven -= dt; e.imm -= dt; e.root -= dt;
       if (e.ven > 0) { this.hurt(e, e.vd * dt, 1); if ((e.bu = (e.bu || 0) - dt) < 0) { e.bu = .22; const p = this.at(e); fx.push({ k: 'spore', x: p.x + (rnd(T * 7) - .5) * .4, y: p.y - .25, vx: (rnd(T * 3) - .5) * .2, vy: -.45, t: 0, l: .6 }); } }
@@ -175,4 +188,4 @@ class Partida {
   }
   get stars() { return this.lives >= 18 ? 3 : this.lives >= 10 ? 2 : 1; }
 }
-if (typeof module !== 'undefined') module.exports = { TORRES, ENEMIGOS, OLEADAS, DIFICULTAD, Partida, near };
+if (typeof module !== 'undefined') module.exports = { TORRES, ENEMIGOS, OLEADAS, DIFICULTAD, PODERES, Partida, near };
