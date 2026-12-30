@@ -73,16 +73,26 @@ const rowFor = (a, cur, k) => { const lim = k === 'flecha' ? [[-99, -62, 5], [-6
 const PODERES = {
   bellotas: { name: 'Lluvia de bellotas', info: 'Golpea a todos en la zona. Toca el mapa.', r: 1.4, dmg: 75, wait: 32 },
   zarza: { name: 'Zarzas', info: 'Atrapa a los que caminan por 3 segundos. Toca el camino.', r: 1.5, time: 3, wait: 42 } };
+// Mejoras permanentes: cada rama se compra en orden y cuesta 1, 2 y 3 estrellas. f cambia los números de la torre o de la partida.
+const MEJORAS = {
+  flecha: { n: 'Flechas', t: [['Puntas afiladas', 'Las flechas hacen 8% más daño.', L => L.dmg *= 1.08], ['Cuerda tensa', 'Las torres de flechas alcanzan 6% más lejos.', L => L.range *= 1.06], ['Ojo de halcón', 'Las flechas hacen otro 12% más daño.', L => L.dmg *= 1.12]] },
+  canon: { n: 'Miel', t: [['Tarros grandes', 'La miel salpica una zona 10% más ancha.', L => L.area *= 1.1], ['Miel de invierno', 'La lentitud dura 25% más.', L => L.slowT *= 1.25], ['Panal pesado', 'La miel hace 15% más daño.', L => L.dmg *= 1.15]] },
+  hongo: { n: 'Hongo', t: [['Esporas frescas', 'El veneno hace 10% más daño.', L => L.dmg *= 1.1], ['Viento a favor', 'La nube llega 8% más lejos.', L => L.range *= 1.08], ['Tierra negra', 'El hongo lanza su nube más seguido.', L => L.wait *= .6]] },
+  cristal: { n: 'Cristal', t: [['Pulido', 'El rayo hace 8% más daño.', L => L.dmg *= 1.08], ['Lente larga', 'El rayo alcanza 6% más lejos.', L => L.range *= 1.06], ['Corazón de luz', 'El rayo hace otro 12% más daño.', L => L.dmg *= 1.12]] },
+  poderes: { n: 'Poderes', t: [['Bolsa rápida', 'Los poderes se recargan 12% más rápido.'], ['Bellotas de roble', 'Las bellotas golpean 25% más fuerte.'], ['Zarzas viejas', 'Las zarzas atrapan un segundo más.']] },
+  bosque: { n: 'Bosque', t: [['Ahorros', 'Empiezas con 25 monedas más.'], ['Buen trato', 'Al vender una torre recuperas 80% en vez de 70%.'], ['Raíz fuerte', 'Empiezas con 3 vidas más.']] } };
+
 class Partida {
-  constructor(D, GW, GH, diff = 1, saved) {
-    Object.assign(this, { D, GW, GH, diff, gold: ORO, lives: VIDAS, wave: 0, clear: true, over: null, T: 0, en: [], TS: [], shots: [], fx: [], queue: [], ev: [], kills: 0, n: 0, pcd: {}, caen: [], esp: 0 });
+  constructor(D, GW, GH, diff = 1, saved, mej = {}) {
+    Object.assign(this, { D, GW, GH, diff, gold: ORO + (mej.bosque > 0 ? 25 : 0), lives: VIDAS + (mej.bosque > 2 ? 3 : 0), mej, wave: 0, clear: true, over: null, T: 0, en: [], TS: [], shots: [], fx: [], queue: [], ev: [], kills: 0, n: 0, pcd: {}, caen: [], esp: 0 });
     this.roads = D.roads.map(smooth); this.riv = smooth(D.river); this.end = D.roads[0].at(-1);
     const a = D.roads[0][0], b = this.end, L = Math.hypot(b[0] - a[0], b[1] - a[1]); this.lanes = [...this.roads, [[a[0], a[1], 0], [b[0], b[1], L]]];
-    if (saved) { Object.assign(this, { diff: saved.diff, gold: saved.gold, lives: saved.lives, wave: saved.wave, kills: saved.kills }); for (const [k, x, y, lv, spent] of saved.towers) if (TORRES[k]) this.make(k, x, y, lv, spent); }
+    this.max = this.lives; this.tab = {}; for (const k in TORRES) this.tab[k] = TORRES[k].lv.map(L => { L = { ...L }; MEJORAS[k].t.slice(0, mej[k] || 0).forEach(m => m[2](L)); return L; });
+    if (saved) { Object.assign(this, { diff: saved.diff, gold: saved.gold, lives: saved.lives, max: saved.max || VIDAS, wave: saved.wave, kills: saved.kills }); for (const [k, x, y, lv, spent] of saved.towers) if (TORRES[k]) this.make(k, x, y, lv, spent); }
   }
-  save() { return { diff: this.diff, gold: this.gold, lives: this.lives, wave: this.wave, kills: this.kills, towers: this.TS.map(t => [t.k, t.x, t.y, t.lv, t.spent]) }; }
+  save() { return { diff: this.diff, gold: this.gold, lives: this.lives, max: this.max, wave: this.wave, kills: this.kills, towers: this.TS.map(t => [t.k, t.x, t.y, t.lv, t.spent]) }; }
   make(k, x, y, lv = 0, spent = 0) { const t = { k, x, y, lv, spent, cd: .4, row: 1, face: 1, flip: 1, fire: -1, tgt: null, shot: false, poseT: 9, born: this.T, fresh: false }; this.TS.push(t); return t; }
-  st(t) { return TORRES[t.k].lv[t.lv]; }
+  st(t) { return this.tab[t.k][t.lv]; }
   at(e, d = e.d) { const R = this.lanes[e.lane]; let lo = 0, hi = R.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; R[m][2] < d ? lo = m : hi = m; } const a = R[lo], b = R[hi], k = Math.min(1, (d - a[2]) / (b[2] - a[2] || 1)); return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k }; }
   body(e) { const p = this.at(e); p.y -= ENEMIGOS[e.k].fly ? .75 : .1; return p; }   // punto al que se apunta
   left(e) { return this.lanes[e.lane].at(-1)[2] - e.d; }
@@ -101,7 +111,7 @@ class Partida {
   options(t) { return t.lv === 0 ? [1] : t.lv === 1 ? [2, 3] : []; }
   upgrade(t, to) { const L = TORRES[t.k].lv[to]; if (this.over || !this.options(t).includes(to) || this.gold < L.cost) return false; this.gold -= L.cost; t.spent += L.cost; t.lv = to; t.upT = this.T; this.ev.push('up'); return true; }
   // Recién puesta y sin oleada en curso se devuelve todo: sirve para deshacer.
-  value(t) { return t.fresh ? t.spent : Math.floor(t.spent * .7); }
+  value(t) { return t.fresh ? t.spent : Math.floor(t.spent * (this.mej.bosque > 1 ? .8 : .7) + 1e-6); }
   sell(t) { this.gold += this.value(t); this.TS.splice(this.TS.indexOf(t), 1); this.dust(t); this.ev.push('sell'); }
   dust(t) { for (let i = 0; i < 10; i++) this.fx.push({ k: 'puff', x: t.x, y: t.y, vx: Math.cos(i * .63) * 1.2, vy: Math.sin(i * .63) * .5, t: 0, l: .45 }); }
   get canCall() { return !this.over && this.wave < OLEADAS.length && !this.queue.length; }
@@ -110,9 +120,9 @@ class Partida {
   early() { return this.wave && this.canCall ? Math.round(25 * Math.max(0, 1 - (this.esp || 0) / 20)) : 0; }
   // poderes: se apuntan al mapa y despues se recargan
   power(k, x, y) {
-    const Q = PODERES[k]; if (this.over || (this.pcd[k] || 0) > 0) return false; this.pcd[k] = Q.wait; this.ev.push(k);
-    if (k === 'bellotas') { for (let i = 0; i < 14; i++) { const a = i * 2.4, r = Q.r * Math.sqrt((i + .5) / 14); this.fx.push({ k: 'bell', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r * .8, t: -i * .07, l: .75 }); } for (let i = 0; i < 4; i++) this.caen.push({ x, y, at: this.T + .45 + i * .25, d: Q.dmg / 4 * (1 + this.wave * .13) }); }
-    else { this.fx.push({ k: 'zarza', x, y, r: Q.r, t: 0, l: Q.time }); for (const e of this.en) { if (ENEMIGOS[e.k].fly) continue; const p = this.at(e); if (Math.hypot(p.x - x, p.y - y) < Q.r) { e.root = ENEMIGOS[e.k].boss ? 1 : Q.time; e.imm = 2.5; } } }
+    const Q = PODERES[k]; if (this.over || (this.pcd[k] || 0) > 0) return false; this.pcd[k] = Q.wait * (this.mej.poderes > 0 ? .88 : 1); this.ev.push(k);
+    if (k === 'bellotas') { for (let i = 0; i < 14; i++) { const a = i * 2.4, r = Q.r * Math.sqrt((i + .5) / 14); this.fx.push({ k: 'bell', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r * .8, t: -i * .07, l: .75 }); } for (let i = 0; i < 4; i++) this.caen.push({ x, y, at: this.T + .45 + i * .25, d: Q.dmg * (this.mej.poderes > 1 ? 1.25 : 1) / 4 * (1 + this.wave * .13) }); }
+    else { this.fx.push({ k: 'zarza', x, y, r: Q.r, t: 0, l: Q.time + (this.mej.poderes > 2 ? 1 : 0) }); for (const e of this.en) { if (ENEMIGOS[e.k].fly) continue; const p = this.at(e); if (Math.hypot(p.x - x, p.y - y) < Q.r) { e.root = ENEMIGOS[e.k].boss ? 1 : Q.time + (this.mej.poderes > 2 ? 1 : 0); e.imm = 2.5; } } }
     return true;
   }
   call() {
@@ -186,6 +196,6 @@ class Partida {
     for (const f of fx) { f.t += dt; if (f.vx != null) { f.x += f.vx * dt; f.y += f.vy * dt; if (f.k === 'd') f.vy += 6 * dt; } } this.fx = fx.filter(f => f.t < f.l);
     if (!this.clear && !this.over && !this.queue.length && !this.en.length) { this.clear = true; if (this.wave === OLEADAS.length) { this.over = 'won'; this.ev.push('won'); } else { this.gold += this.bonus(); this.ev.push('clear'); } }
   }
-  get stars() { return this.lives >= 18 ? 3 : this.lives >= 10 ? 2 : 1; }
+  get stars() { const p = this.max - this.lives; return p <= 2 ? 3 : p <= 10 ? 2 : 1; }
 }
-if (typeof module !== 'undefined') module.exports = { TORRES, ENEMIGOS, OLEADAS, DIFICULTAD, PODERES, Partida, near };
+if (typeof module !== 'undefined') module.exports = { TORRES, ENEMIGOS, OLEADAS, DIFICULTAD, PODERES, MEJORAS, Partida, near };
