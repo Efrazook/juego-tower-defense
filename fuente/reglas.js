@@ -1,0 +1,178 @@
+// Reglas del juego: torres, enemigos, oleadas y dinero. No dibuja nada.
+// Distancias en casillas, tiempos en segundos. Para equilibrar, cambia las tablas de arriba.
+
+// Cada torre: nivel 1, nivel 2 y dos ramas finales (posiciones 2 y 3).
+const TORRES = {
+  flecha: { name: 'Flechas', info: 'Rápida. Alcanza a los voladores.', air: true, lv: [
+    { cost: 70, range: 2.7, dmg: 15, wait: .1 },
+    { cost: 60, range: 2.95, dmg: 25, wait: .06 },
+    { cost: 130, range: 3.1, dmg: 32, wait: .04, multi: 2, name: 'Doble tiro', info: 'dos enemigos a la vez' },
+    { cost: 140, range: 3.8, dmg: 95, wait: .6, pierce: true, name: 'Flecha pesada', info: 'más lejos, rompe armaduras' }] },
+  canon: { name: 'Miel', info: 'Golpea a varios y los deja lentos. No alcanza a los voladores.', lv: [
+    { cost: 100, range: 2.7, dmg: 26, wait: .45, area: .85, slow: .57, slowT: 1.3 },
+    { cost: 90, range: 2.9, dmg: 44, wait: .4, area: .95, slow: .55, slowT: 1.5 },
+    { cost: 170, range: 3.2, dmg: 88, wait: .4, area: 1.35, slow: .55, slowT: 1.5, name: 'Gran panal', info: 'explosión enorme' },
+    { cost: 150, range: 3, dmg: 52, wait: .3, area: 1.15, slow: .3, slowT: 2.6, name: 'Miel espesa', info: 'casi los detiene' }] },
+  hongo: { name: 'Hongo', info: 'Envenena y frena a todos los cercanos. El veneno ignora armaduras.', lv: [
+    { cost: 90, range: 2, dmg: 11, wait: 1.1, slow: .7 },
+    { cost: 80, range: 2.2, dmg: 19, wait: 1, slow: .68 },
+    { cost: 160, range: 2.35, dmg: 42, wait: .9, slow: .65, name: 'Esporas letales', info: 'veneno mucho más fuerte' },
+    { cost: 150, range: 2.4, dmg: 23, wait: .9, slow: .6, root: .9, name: 'Raíces', info: 'los deja quietos un momento' }] },
+  cristal: { name: 'Cristal', info: 'Rayo mágico que atraviesa armaduras.', air: true, lv: [
+    { cost: 140, range: 2.9, dmg: 62, wait: .5 },
+    { cost: 120, range: 3.1, dmg: 104, wait: .4 },
+    { cost: 220, range: 3.4, dmg: 230, wait: .3, name: 'Rayo solar', info: 'daño enorme a uno' },
+    { cost: 210, range: 3.2, dmg: 92, wait: .3, multi: 3, name: 'Rayo en cadena', info: 'salta a tres enemigos' }] }
+};
+
+// hurt = vidas que quita, arm = resiste flechas y miel, fly = vuela directo a la meta,
+// carry = ratas que suelta al morir, rush = embiste cada tantos segundos, heal = parte de la vida que cura a su alrededor
+const ENEMIGOS = {
+  rata: { name: 'goblins rata', hp: 38, speed: 1.8, gold: 4, hurt: 1, size: .72 },
+  jabali: { name: 'orcos jabalí', hp: 62, speed: .98, gold: 5, hurt: 1, size: .95, rush: 4 },
+  escarabajo: { name: 'orcos escarabajo', hp: 80, speed: .95, gold: 8, hurt: 1, size: 1, arm: .35 },
+  ciervo: { name: 'elfos ciervo', hp: 95, speed: .85, gold: 10, hurt: 1, size: 1, heal: .1 },
+  cuervo: { name: 'elfas cuervo', hp: 55, speed: .95, gold: 7, hurt: 1, size: .9, fly: true },
+  sapo: { name: 'goblins sapo', hp: 170, speed: .7, gold: 9, hurt: 2, size: 1.15, carry: 3 },
+  oso: { name: 'ogros oso', hp: 340, speed: .6, gold: 16, hurt: 3, size: 1.5 },
+  rey: { name: 'Rey Astado', hp: 1900, speed: .42, gold: 100, hurt: 10, size: 2.1, arm: .5, boss: true }
+};
+
+// Oleadas del bosque: [enemigo, cantidad, separación, espera]
+const OLEADAS = [
+  [['jabali', 8, 1.2, 0]],
+  [['jabali', 14, .85, 0]],
+  [['jabali', 8, .9, 0], ['rata', 8, .6, 5]],
+  [['escarabajo', 6, 1.4, 0], ['jabali', 10, .8, 3]],
+  [['cuervo', 7, 1.1, 0], ['jabali', 12, .7, 2]],
+  [['sapo', 4, 2.4, 0], ['escarabajo', 8, 1, 4]],
+  [['oso', 3, 3.5, 0], ['rata', 18, .45, 3]],
+  [['cuervo', 12, .75, 0], ['escarabajo', 11, .8, 3], ['ciervo', 3, 3, 2]],
+  [['sapo', 7, 1.6, 0], ['jabali', 20, .45, 2]],
+  [['oso', 6, 2.2, 0], ['ciervo', 4, 2.6, 1], ['cuervo', 10, .7, 6]],
+  [['escarabajo', 22, .55, 0], ['rata', 26, .35, 6], ['sapo', 5, 2, 3]],
+  [['rey', 1, 1, 0], ['oso', 5, 2.4, 4], ['cuervo', 14, .8, 8], ['jabali', 20, .6, 6]]
+];
+const DIFICULTAD = [{ name: 'Tranquila', hp: .72 }, { name: 'Normal', hp: 1 }, { name: 'Experta', hp: 1.3 }];
+const VIDAS = 20, ORO = 230;
+
+const smooth = P => { const R = []; let len = 0; for (let i = 0; i < P.length - 1; i++) { const a = P[i - 1] || P[i], b = P[i], d = P[i + 1], e = P[i + 2] || d;
+  for (let k = 0; k < 30; k++) { const t = k / 30, u = t * t, v = u * t, q = [0, 1].map(j => .5 * (2 * b[j] + (d[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * d[j] - e[j]) * u + (3 * b[j] - a[j] - 3 * d[j] + e[j]) * v)); if (R.length) len += Math.hypot(q[0] - R.at(-1)[0], q[1] - R.at(-1)[1]); R.push([...q, len]); } } return R; };
+const near = (R, x, y) => { let m = 99; for (const p of R) m = Math.min(m, Math.hypot(p[0] - x, p[1] - y)); return m; };
+const rnd = i => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+
+// Geometría de los dibujos, porque los disparos salen de la boca del cañón o de la punta de la flecha
+const u = 2.5 / 1422, CS = 1.7 * u, PV = [130, 165], AS = 1.85 * u;
+const MUZ = [null, [262, 118], [258, 198], [228, 214], [255, 92], [235, 75]], TIP = [null, [289, 130], [282, 192], [170, 284], [289, 98], [160, 10]];
+const ax = (t, p, f) => t.x + (p[0] - 160) * AS * f, ay = (t, p) => t.y + .14 - 1172 * u + (p[1] - 303) * AS;
+const wx = (t, p, f) => t.x + (p[0] - 158) * CS * f, by0 = t => t.y + .14 - 1147 * u, wy = (t, p) => by0(t) + (p[1] - 294) * CS;
+const CRY = t => ({ x: t.x, y: t.y + .14 - 1470 * u });
+const rowFor = (a, cur, k) => { const lim = k === 'flecha' ? [[-99, -62, 5], [-62, -20, 4], [-20, 18, 1], [18, 60, 2], [60, 99, 3]] : [[-99, -42, 5], [-42, -20, 4], [-20, 10, 1], [10, 38, 2], [38, 99, 3]];
+  const now = lim.find(l => l[2] === cur); if (now && a > now[0] - 4 && a < now[1] + 4) return cur; return lim.find(l => a >= l[0] && a < l[1])[2]; };
+
+class Partida {
+  constructor(D, GW, GH, diff = 1, saved) {
+    Object.assign(this, { D, GW, GH, diff, gold: ORO, lives: VIDAS, wave: 0, clear: true, over: null, T: 0, en: [], TS: [], shots: [], fx: [], queue: [], ev: [], kills: 0, n: 0 });
+    this.roads = D.roads.map(smooth); this.riv = smooth(D.river); this.end = D.roads[0].at(-1);
+    const a = D.roads[0][0], b = this.end, L = Math.hypot(b[0] - a[0], b[1] - a[1]); this.lanes = [...this.roads, [[a[0], a[1], 0], [b[0], b[1], L]]];
+    if (saved) { Object.assign(this, { diff: saved.diff, gold: saved.gold, lives: saved.lives, wave: saved.wave, kills: saved.kills }); for (const [k, x, y, lv, spent] of saved.towers) if (TORRES[k]) this.make(k, x, y, lv, spent); }
+  }
+  save() { return { diff: this.diff, gold: this.gold, lives: this.lives, wave: this.wave, kills: this.kills, towers: this.TS.map(t => [t.k, t.x, t.y, t.lv, t.spent]) }; }
+  make(k, x, y, lv = 0, spent = 0) { const t = { k, x, y, lv, spent, cd: .4, row: 1, face: 1, flip: 1, fire: -1, tgt: null, shot: false, poseT: 9, born: this.T, fresh: false }; this.TS.push(t); return t; }
+  st(t) { return TORRES[t.k].lv[t.lv]; }
+  at(e, d = e.d) { const R = this.lanes[e.lane]; let lo = 0, hi = R.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; R[m][2] < d ? lo = m : hi = m; } const a = R[lo], b = R[hi], k = Math.min(1, (d - a[2]) / (b[2] - a[2] || 1)); return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k }; }
+  body(e) { const p = this.at(e); p.y -= ENEMIGOS[e.k].fly ? .75 : .1; return p; }   // punto al que se apunta
+  left(e) { return this.lanes[e.lane].at(-1)[2] - e.d; }
+  // Una torre cabe si su base no pisa camino, río, árboles, la semilla ni otra torre. Devuelve el motivo o ''.
+  why(x, y) {
+    if (x < .6 || y < .6 || x > this.GW - .6 || y > this.GH - .35) return 'Ahí queda fuera del mapa.';
+    if (y < 2.75) return 'Muy arriba: la torre no se vería completa.';
+    if (this.roads.some(R => near(R, x, y) < .98)) return 'Ahí taparía el camino.';
+    if (near(this.riv, x, y) < .9) return 'Ahí está el río.';
+    if (this.D.props.some(p => Math.hypot(p[1] - x, (p[2] - y) * 1.2) < (p[0] === 'bush' || p[0] === 'rock' ? .6 : .7))) return 'Ahí hay un árbol, arbusto o roca.';
+    if (Math.hypot(this.end[0] - x, this.end[1] - y) < 1.4) return 'Muy cerca de la meta.';
+    if (this.TS.some(t => Math.hypot(t.x - x, (t.y - y) * 1.1) < 1.05)) return 'Muy cerca de otra torre.';
+    return '';
+  }
+  build(k, x, y) { const c = TORRES[k].lv[0].cost; if (this.over || this.gold < c || this.why(x, y)) return null; this.gold -= c; const t = this.make(k, x, y, 0, c); t.fresh = this.clear; this.dust(t); this.ev.push('build'); return t; }
+  options(t) { return t.lv === 0 ? [1] : t.lv === 1 ? [2, 3] : []; }
+  upgrade(t, to) { const L = TORRES[t.k].lv[to]; if (this.over || !this.options(t).includes(to) || this.gold < L.cost) return false; this.gold -= L.cost; t.spent += L.cost; t.lv = to; t.upT = this.T; this.ev.push('up'); return true; }
+  // Recién puesta y sin oleada en curso se devuelve todo: sirve para deshacer.
+  value(t) { return t.fresh ? t.spent : Math.floor(t.spent * .7); }
+  sell(t) { this.gold += this.value(t); this.TS.splice(this.TS.indexOf(t), 1); this.dust(t); this.ev.push('sell'); }
+  dust(t) { for (let i = 0; i < 10; i++) this.fx.push({ k: 'puff', x: t.x, y: t.y, vx: Math.cos(i * .63) * 1.2, vy: Math.sin(i * .63) * .5, t: 0, l: .45 }); }
+  get canCall() { return !this.over && this.wave < OLEADAS.length && !this.queue.length; }
+  bonus() { return 22 + this.wave * 5; }
+  early() { return this.clear ? 0 : 15; }
+  call() {
+    if (!this.canCall) return false;
+    if (!this.clear) this.gold += this.bonus() + this.early();
+    const w = OLEADAS[this.wave++]; this.clear = false; for (const t of this.TS) t.fresh = false;
+    for (const [k, n, gap, wait] of w) for (let i = 0; i < n; i++) this.queue.push({ k, at: this.T + wait + i * gap });
+    this.queue.sort((a, b) => a.at - b.at); this.ev.push('wave'); return true;
+  }
+  spawn(k, lane, d = .3) { const E = ENEMIGOS[k], w = this.wave - 1, hp = E.hp * DIFICULTAD[this.diff].hp * (1 + w * .09 + w * w * .013); const e = { id: this.uid = (this.uid || 0) + 1, k, lane, d: Math.max(.1, d), hp, max: hp, goo: 0, gooF: 1, hit: 0, ven: 0, vd: 0, vf: 1, root: 0, imm: 0 }; this.en.push(e); return e; }
+  hurt(e, d, magic) { const a = ENEMIGOS[e.k].arm; e.hp -= a && !magic ? d * a : d; }
+  best(t, g, skip = []) { const air = TORRES[t.k].air; let b = null; for (const e of this.en) { if (e.hp <= 0 || skip.includes(e) || (ENEMIGOS[e.k].fly && !air)) continue; const p = this.at(e); if (p.x < 0 || p.y < 0) continue; if (Math.hypot(p.x - t.x, p.y - t.y) < g && (!b || this.left(e) < this.left(b))) b = e; } return b; }
+  aimHongo(t, dt) {
+    const L = this.st(t); t.cd -= dt; if (t.fire < 0) { if (t.cd <= 0 && this.best(t, L.range - .1)) { t.fire = 0; t.shot = false; } return; }
+    t.fire += dt;
+    if (!t.shot && t.fire > .72) { t.shot = true; this.ev.push('spore'); this.fx.push({ k: 'cloud', x: t.x, y: t.y, r: L.range, t: 0, l: 1.7, s: this.T });
+      for (const e of this.en) { if (ENEMIGOS[e.k].fly) continue; const p = this.at(e); if (Math.hypot(p.x - t.x, p.y - t.y) < L.range + .15) { const boss = ENEMIGOS[e.k].boss; e.vd = e.ven > 0 ? Math.max(e.vd, L.dmg) : L.dmg; e.vf = boss ? .85 : L.slow; e.ven = 3; e.hit = .07; if (L.root && e.imm <= 0) { e.root = boss ? .25 : L.root; e.imm = 2.5; } } } }
+    if (t.fire > 1.6) { t.fire = -1; t.cd = L.wait; }
+  }
+  aimCristal(t, dt) {
+    const L = this.st(t); t.cd -= dt; t.beams = null; if (t.fire < 0) { if (t.cd <= 0 && this.best(t, L.range)) t.fire = 0; return; }
+    t.fire += dt;
+    if (t.fire > .5 && t.fire < 1.6) {
+      if (!t.humm) { t.humm = true; this.ev.push('beam'); }
+      const g = t.tgt && this.at(t.tgt); if (!t.tgt || t.tgt.hp <= 0 || t.tgt.gone || Math.hypot(g.x - t.x, g.y - t.y) > L.range + .3) t.tgt = this.best(t, L.range);
+      if (t.tgt) { const hit = [t.tgt]; let c = t.tgt;
+        for (let i = 1; i < (L.multi || 1); i++) { const p = this.at(c); let b = null, bd = 1.9; for (const e of this.en) if (e.hp > 0 && !hit.includes(e)) { const q = this.at(e), l = Math.hypot(q.x - p.x, q.y - p.y); if (l < bd) { bd = l; b = e; } } if (!b) break; hit.push(b); c = b; }
+        t.beams = [CRY(t), ...hit.map(e => this.body(e))]; for (const e of hit) this.hurt(e, L.dmg * dt, 1);
+        const p = t.beams[1]; if (rnd(this.T * 31) < dt * 22) this.fx.push({ k: 'spark', x: p.x, y: p.y, vx: (rnd(this.T * 13) - .5) * 2, vy: -rnd(this.T * 17) * 1.4, t: 0, l: .3 });
+      } else t.fire = Math.max(t.fire, 1.6);
+    }
+    if (t.fire > 2.1) { t.fire = -1; t.tgt = null; t.humm = false; t.cd = L.wait; }
+  }
+  aim(t, dt) {
+    if (t.k === 'hongo') return this.aimHongo(t, dt); if (t.k === 'cristal') return this.aimCristal(t, dt);
+    const L = this.st(t), bow = t.k === 'flecha', PY = bow ? ay(t, [160, 170]) : wy(t, PV); t.poseT += dt; t.cd -= dt;
+    if (t.fire < 0) t.tgt = this.best(t, L.range);
+    if (t.tgt) { const p = this.body(t.tgt), dx = p.x - t.x, dy = p.y - PY;
+      if (t.fire < .1) { if (Math.abs(dx) > .25) t.face = dx > 0 ? 1 : -1; const r = rowFor(Math.atan2(dy, Math.abs(dx)) * 57.3, t.row, t.k); if (r !== t.row) { t.row = r; t.poseT = 0; } }
+      if (t.fire < 0 && t.cd <= 0 && Math.abs(t.flip - t.face) < .05) { t.fire = 0; t.shot = false; } }
+    t.flip += Math.sign(t.face - t.flip) * Math.min(Math.abs(t.face - t.flip), dt * 13);
+    if (t.fire < 0) return; t.fire += dt;
+    if (!t.shot && t.fire >= (bow ? .3 : .14)) { t.shot = true;
+      if (t.tgt && (t.tgt.hp <= 0 || t.tgt.gone)) t.tgt = this.best(t, L.range);
+      if (t.tgt) { const m = (bow ? TIP : MUZ)[t.row], x = (bow ? ax : wx)(t, m, t.face), y = (bow ? ay : wy)(t, m), go = e => { const p = this.body(e); this.shots.push({ bow, x, y, sx: x, sy: y, tx: p.x, ty: p.y, t: 0, e, L }); };
+        go(t.tgt); if (L.multi) { const b = this.best(t, L.range, [t.tgt]); if (b) go(b); } this.ev.push(bow ? 'arrow' : 'cannon'); } }
+    if (t.fire > (bow ? .52 : .6)) { t.fire = -1; t.cd = L.wait; }
+  }
+  step(dt) {
+    this.T += dt; const T = this.T, fx = this.fx;
+    while (this.queue.length && this.queue[0].at <= T) { const q = this.queue.shift(); this.spawn(q.k, ENEMIGOS[q.k].fly ? 2 : this.n++ % 2); }
+    for (const e of this.en) { const E = ENEMIGOS[e.k]; e.goo -= dt; e.hit -= dt; e.ven -= dt; e.imm -= dt; e.root -= dt;
+      if (e.ven > 0) { this.hurt(e, e.vd * dt, 1); if ((e.bu = (e.bu || 0) - dt) < 0) { e.bu = .22; const p = this.at(e); fx.push({ k: 'spore', x: p.x + (rnd(T * 7) - .5) * .4, y: p.y - .25, vx: (rnd(T * 3) - .5) * .2, vy: -.45, t: 0, l: .6 }); } }
+      if (E.rush) { e.rt = (e.rt ?? 2 + rnd(e.id) * E.rush) - dt; if (e.rt < 0) e.rt = E.rush; e.run = e.rt > E.rush - .7; }
+      if (E.heal && (e.ht = (e.ht ?? 1.5) - dt) < 0) { e.ht = 2; const p = this.at(e); fx.push({ k: 'heal', x: p.x, y: p.y, t: 0, l: .6 }); for (const o of this.en) if (o !== e && !ENEMIGOS[o.k].boss) { const q = this.at(o); if (Math.hypot(q.x - p.x, q.y - p.y) < 1.6) o.hp = Math.min(o.max, o.hp + o.max * E.heal); } }
+      if (e.root <= 0) e.d += (e.run ? 2 : 1) * E.speed * (e.goo > 0 ? e.gooF : 1) * (e.ven > 0 ? e.vf : 1) * dt;
+      if (!E.fly && e.root <= 0 && (e.st = (e.st || 0) - dt) < 0) { e.st = .17; const p = this.at(e); fx.push({ k: 'dust', x: p.x + (rnd(T * 9) - .5) * .3, y: p.y + .16, vx: (rnd(T * 5) - .5) * .25, vy: -.16, t: 0, l: .65 }); } }
+    if (!this.over) for (const t of this.TS) this.aim(t, dt);
+    for (const s of this.shots) { s.t += dt / (s.bow ? .18 : .4); const k = Math.min(1, s.t); if (s.e.hp > 0 && !s.e.gone) { const p = this.body(s.e); s.tx = p.x; s.ty = p.y; } s.x = s.sx + (s.tx - s.sx) * k; s.y = s.sy + (s.ty - s.sy) * k - (s.bow ? 0 : Math.sin(k * Math.PI) * .45);
+      if (k < 1) continue;
+      if (s.bow) { if (s.e.hp > 0) { this.hurt(s.e, s.L.dmg, s.L.pierce); s.e.hit = .07; } for (let i = 0; i < 4; i++) fx.push({ k: 'chip', x: s.tx, y: s.ty, vx: Math.cos(i * 1.6) * 1.1, vy: -1 + Math.sin(i * 2.1) * .6, t: 0, l: .25 }); }
+      else { this.ev.push('splat'); for (const o of this.en) { if (ENEMIGOS[o.k].fly) continue; const q = this.body(o), l = Math.hypot(q.x - s.tx, q.y - s.ty); if (l < s.L.area) { this.hurt(o, s.L.dmg * (o === s.e ? 1 : .7)); o.goo = s.L.slowT; o.gooF = ENEMIGOS[o.k].boss ? .8 : s.L.slow; o.hit = .09; } }
+        fx.push({ k: 'goo', x: s.tx, y: s.ty + .15, t: 0, l: 1.6, z: s.L.area / .85 }); for (let i = 0; i < 9; i++) fx.push({ k: 'd', x: s.tx, y: s.ty, vx: Math.cos(i * .7) * 1.3, vy: -1.4 + Math.sin(i * 2.1), t: 0, l: .45 }); } }
+    for (const e of this.en.slice()) { const E = ENEMIGOS[e.k], p = this.body(e);
+      if (e.hp <= 0) { this.gold += E.gold; this.kills++; this.ev.push(E.boss ? 'boss' : 'pop'); fx.push({ k: 'gold', x: p.x, y: p.y - .3, vx: 0, vy: -.7, t: 0, l: .8, n: E.gold });
+        for (let i = 0; i < 8; i++) fx.push({ k: 'puff', x: p.x, y: p.y, vx: Math.cos(i * .79) * .9 * E.size, vy: Math.sin(i * .79) * .7 - .3, t: 0, l: .5 }); for (let i = 0; i < (E.carry || 0); i++) this.spawn('rata', e.lane, e.d - .35 + i * .3); }
+      else if (this.left(e) < .8) { e.gone = true; this.lives = Math.max(0, this.lives - E.hurt); this.ev.push('leak'); fx.push({ k: 'heart', x: this.end[0], y: this.end[1] - 1.2, vx: 0, vy: -.6, t: 0, l: 1, n: E.hurt }); if (!this.lives && !this.over) { this.over = 'lost'; this.ev.push('lost'); } } }
+    this.en = this.en.filter(e => e.hp > 0 && !e.gone); this.shots = this.shots.filter(s => s.t < 1);
+    for (const f of fx) { f.t += dt; if (f.vx != null) { f.x += f.vx * dt; f.y += f.vy * dt; if (f.k === 'd') f.vy += 6 * dt; } } this.fx = fx.filter(f => f.t < f.l);
+    if (!this.clear && !this.over && !this.queue.length && !this.en.length) { this.clear = true; if (this.wave === OLEADAS.length) { this.over = 'won'; this.ev.push('won'); } else { this.gold += this.bonus(); this.ev.push('clear'); } }
+  }
+  get stars() { return this.lives >= 18 ? 3 : this.lives >= 10 ? 2 : 1; }
+}
+if (typeof module !== 'undefined') module.exports = { TORRES, ENEMIGOS, OLEADAS, DIFICULTAD, Partida, near };

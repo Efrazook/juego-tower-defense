@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Defensa del bosque</title>
+<meta name="claude:search" content="Juego de defensa de torres (tower defense) en un bosque con camino bifurcado, río y puentes. Se colocan y mejoran torres de flechas, miel, hongo y cristal para frenar doce oleadas de orcos, goblins, elfos y un rey jefe. Tiene monedas, vidas, tres dificultades, sonido y partida guardada. Dibujo ilustrado y colorido.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Lilita;src:url(data:font/woff2;base64,@FONT@)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#1d3d2a;color:#f8edcf;color-scheme:dark;font:16px/1.35 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+main{--w:min(100vw - 24px,(100dvh - 176px)*16/9,1500px);width:max(300px,var(--w));margin:auto;padding:8px 0 12px}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:10px;border:2px solid #6f8f6c;background:#2b5239;color:#f8edcf;cursor:pointer;padding:4px 12px;touch-action:manipulation}
+button:focus-visible,canvas:focus-visible{outline:3px solid #fff;outline-offset:2px}button[aria-pressed=true],.main{background:#ffc83d;border-color:#ffc83d;color:#33220c}button:disabled{opacity:.6;cursor:default}
+.hud{display:flex;align-items:center;gap:14px;margin-bottom:8px}.hud b{font:400 22px/1 Lilita,system-ui;display:flex;align-items:center;gap:6px}.hud svg{width:22px;height:22px;flex:none}.hud div{margin-left:auto;display:flex;gap:6px}.hud button{padding:4px 10px;min-width:46px;display:grid;place-items:center}.hud b{white-space:nowrap}
+#box{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 0 0 3px #f3e7c6}canvas{display:block;width:100%;aspect-ratio:16/9;touch-action:manipulation;cursor:crosshair}
+#say{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:92%;text-align:center;background:#16281cee;padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}#say.on{opacity:1}
+#over{position:absolute;inset:0;background:#10231899;display:grid;place-items:center;padding:14px;overflow:auto}#card{background:#1d3d2a;border:3px solid #f3e7c6;border-radius:16px;padding:22px;max-width:440px;text-align:center}
+h1{font:400 clamp(30px,6vw,42px)/1.05 Lilita,system-ui;margin:0 0 10px}#card p{margin:0 0 16px}#dif,#ob{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#dif{margin-bottom:14px}#ob button{flex:1 1 150px}
+#stars{display:flex;justify-content:center;gap:8px}#stars i{width:44px;height:44px;margin-bottom:12px;background:#4d6a52;clip-path:polygon(50% 0,62% 36%,100% 36%,69% 58%,81% 95%,50% 72%,19% 95%,31% 58%,0 36%,38% 36%)}#stars .y{background:#ffc83d}
+.bar{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin-top:11px;height:84px}
+#shop{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#shop button{display:flex;align-items:center;justify-content:center;gap:10px;padding:4px 6px}#shop img{height:66px;display:block}#shop span{text-align:left;line-height:1.2}
+.cost{display:block;color:#ffd95e;font:400 18px/1.2 Lilita,system-ui}[aria-pressed=true] .cost{color:#5a3b06}.poor .cost{color:#ff9d8a}.poor[aria-pressed=true] .cost{color:#a3200f}.poor img{opacity:.55}
+#panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2.4fr);gap:8px}#pl{display:flex;flex-direction:column;justify-content:space-between}#pname{font:400 18px/1.1 Lilita,system-ui}#pl div{display:flex;gap:6px}#sell{flex:1;padding:2px 6px}#dif{flex-wrap:nowrap!important}#dif button{padding:8px 12px}
+#ups{display:flex;gap:8px}#ups button{flex:1;padding:4px 8px;line-height:1.2}#ups small{display:block;font-weight:400;font-size:13px}#max{align-self:center;margin:auto}
+#next{height:100%;padding:6px 10px;line-height:1.25}#next small{display:block;font-weight:400;font-size:13px}#nt{font:400 19px/1.15 Lilita,system-ui;display:block}
+@media(max-width:600px){main{--w:min(100vw - 20px,(100dvh - 242px)*9/16)}canvas{aspect-ratio:9/16}.hud,.bar{width:calc(100vw - 20px);margin-left:calc((100% - 100vw + 20px)/2)}.hud{gap:9px}.hud b{font-size:19px}.hud svg{width:19px;height:19px}
+.bar{display:flex;flex-direction:column;height:auto}#dif button{padding:8px 10px}#sell{font-size:14px;padding:2px}#close{padding:4px 8px}#shop,#panel{height:86px}#shop button{flex-direction:column;gap:0}#shop img{height:42px}#shop span{text-align:center;font-size:14px}.cost{font-size:16px}#shop .cost{display:inline;margin-left:4px}#next{height:54px;flex:none;padding:3px 8px}#next small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pname{font-size:16px}#ups small{font-size:13px}#ups button{font-size:14px;padding:2px 5px}#sell{font-size:14px}}
+</style></head><body><main>
+<div class="hud"><b aria-label="Vidas"><svg viewBox="0 0 24 24"><path d="M12 21C-3 11 4 1 12 7c8-6 15 4 0 14z" fill="#f0604f"/></svg><span id="lives"></span></b><b aria-label="Monedas"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#c98a1e"/><circle cx="11" cy="11" r="8.5" fill="#ffd04d"/></svg><span id="gold"></span></b><b aria-label="Oleada"><svg viewBox="0 0 24 24"><path d="M5 22V2l15 5-13 6v9z" fill="#8fd06a"/></svg><span id="wave"></span></b><div><button id="speed">x1</button><button id="pause" aria-label="Pausar"></button><button id="mute" aria-label="Silenciar"></button></div></div>
+<div id="box"><canvas id="c" tabindex="0" aria-label="Mapa del bosque. Con las flechas mueves el cursor y con Enter pones o eliges una torre."></canvas><div id="say" role="status"></div><div id="over"><div id="card"><div id="stars"></div><h1 id="ot">Defensa del bosque</h1><p id="op">Cargando el bosque…</p><div id="dif" role="group" aria-label="Dificultad" hidden></div><div id="ob"></div></div></div></div>
+<div class="bar"><div id="shop">@SHOP@</div>
+<div id="panel" hidden><div id="pl"><span id="pname"></span><div><button id="sell"></button><button id="close" aria-label="Cerrar">✕</button></div></div><div id="ups"><button id="up0"><b></b><small></small><span class="cost"></span></button><button id="up1"><b></b><small></small><span class="cost"></span></button><span id="max">Mejora máxima</span></div></div>
+<button id="next" class="main"><span id="nt"></span><small id="ni"></small></button></div>
+</main><script>{
+@JS@
+}</script></body></html>
