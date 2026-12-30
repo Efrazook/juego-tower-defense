@@ -3,7 +3,8 @@ const $ = i => document.getElementById(i), cv = $('c'), c = cv.getContext('2d'),
 const TITULO = 'Defensa del bosque', CLAVE = 'torres-bosque-1';
 const img = s => { const i = new Image(); i.src = s; return i; };
 const port = matchMedia('(max-width:600px)').matches, D = DATA[+port], GW = port ? 9 : 16, GH = port ? 16 : 9;
-const MAP = img('data:image/webp;base64,' + D.img), [TW, TW2, TW3, TW4, CN, AR, HG, CR, OB, EN] = IMGS.map(s => img('data:image/webp;base64,' + s));
+const MAP = img('data:image/webp;base64,' + D.img), [TW, TW2, TW3, TW4, CN, AR, HG, CR, OB] = IMGS.map(s => img('data:image/webp;base64,' + s));
+const HOJA = Object.fromEntries(Object.entries(HOJAS).map(([k, h]) => [k, img('data:image/webp;base64,' + h.img)]));
 const BODY = { flecha: [TW2, 772], canon: [TW, 660], hongo: [TW3, 772], cristal: [TW4, 772] };
 const ROADS = D.roads.map(smooth), RIV = smooth(D.river), END = D.roads[0].at(-1);
 let J = new Partida(D, GW, GH), T = 0, en = [], TS = [], shots = [], fx = [], ghost = null, sel = null, kind = 'flecha', diff = 1, speed = 1, pause = false, playing = false, saved = null, mute = false;
@@ -73,7 +74,7 @@ cv.onclick = e => tap(...pos(e));
 cv.onkeydown = e => { const m = { ArrowLeft: [-.25, 0], ArrowRight: [.25, 0], ArrowUp: [0, -.25], ArrowDown: [0, .25] }[e.key]; if (m) { e.preventDefault(); const g = ghost || { x: GW / 2, y: GH / 2 }; ghost = { x: Math.max(0, Math.min(GW, g.x + m[0])), y: Math.max(0, Math.min(GH, g.y + m[1])) }; } else if (e.key === 'Enter' && ghost) { e.preventDefault(); tap(ghost.x, ghost.y); } };
 addEventListener('keydown', e => { if (!playing || e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return; const k = Object.keys(TORRES)['1234'.indexOf(e.key)]; if (k && '1234'.includes(e.key)) { sel = null; $(k).click(); } else if (e.key === 'n') $('next').click(); else if (e.key === 'p') $('pause').click(); else if (e.key === 'Escape') { sel = null; ui(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !J.clear) { pause = true; ui(); } });
-function step(dt) { J.step(dt); if (sel && !J.TS.includes(sel)) sel = null; sync(); const ev = J.ev.splice(0); for (const k of ev) { snd(k); if (k === 'clear') { say('¡Oleada superada! Ganaste ' + J.bonus() + ' monedas.'); keep(); } if (k === 'won' || k === 'lost') setTimeout(() => finish(k === 'won'), 900); } }
+function step(dt) { J.step(dt); if (sel && !J.TS.includes(sel)) sel = null; sync(); const ev = J.ev.splice(0); for (const k of ev) { snd(k); if (k === 'clear') { say('¡Oleada superada! Ganaste ' + J.bonus() + ' monedas.'); keep(); } if (k === 'won' || k === 'lost') setTimeout(() => finish(k === 'won'), k === 'won' ? 2100 : 900); } }
 let last = 0, uiT = 0;
 function loop(t) {
   const dt = Math.min(.05, (t - last) / 1000); if (t - last < 200) ms += (t - last - ms) * .02; if (ms > 30) light = false; last = t;
@@ -83,5 +84,5 @@ function loop(t) {
 }
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ saved, diff }));
 const start = d => { saved = d?.saved || load(); if (d?.diff != null) $('d' + d.diff).click(); menu(); };
-window.__t = { get J() { return J; }, step, draw, tap, begin, menu, GW, GH, set sel(t) { sel = t; ui(); } };
-Promise.all([MAP, TW, TW2, TW3, TW4, CN, AR, HG, CR, OB, EN].map(i => i.decode()).concat(document.fonts?.load('20px Lilita').catch(() => 0))).then(() => { teñir(); hot?.ready ? hot.ready(start) : start(); requestAnimationFrame(t => { last = t; loop(t); }); });
+window.__t = { ENEMIGOS, HOJAS, get J() { return J; }, step, draw, tap, begin, menu, GW, GH, set sel(t) { sel = t; ui(); } };
+Promise.all([MAP, TW, TW2, TW3, TW4, CN, AR, HG, CR, OB, ...Object.values(HOJA)].map(i => i.decode()).concat(document.fonts?.load('20px Lilita').catch(() => 0))).then(() => { hot?.ready ? hot.ready(start) : start(); requestAnimationFrame(t => { last = t; loop(t); }); });
