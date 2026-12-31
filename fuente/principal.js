@@ -1,8 +1,7 @@
 // Interfaz: botones, toques, sonido, guardado y bucle principal.
 const $ = i => document.getElementById(i), cv = $('c'), raw = false; let c = cv.getContext('2d');
-const CLAVE = 'torres-bosque-2';
 const img = s => { const i = new Image(); i.src = s; return i; };
-const GW = 26, FONDO = {}, fondoDe = k => FONDO[k] ||= img(DATA[k].pinta ? 'arte/m_' + k + '.webp' : 'data:image/webp;base64,' + DATA[k].img); let GH = 13;
+const GW = 26, FONDO = {}, fondoDe = k => FONDO[k] ||= img(DATA[k].img ? 'data:image/webp;base64,' + DATA[k].img : 'arte/m_' + k + '.webp'); let GH = 13;
 let mapaId = 'bosque', D = DATA.bosque, MAP = fondoDe('bosque');
 const MAP1 = MAP, [CN, AR, HG, CR, OB0, HE, AB] = IMGS.map(s => img('data:image/webp;base64,' + s));
 const HOJA = Object.fromEntries(Object.entries(HOJAS).filter(([, h]) => h.img).map(([k, h]) => [k, img('data:image/webp;base64,' + h.img)]));
@@ -14,7 +13,7 @@ const UI = Object.fromEntries(Object.entries(UIS).map(([k, s]) => [k, img('data:
 const BODY = Object.fromEntries(Object.entries(TDIB).map(([k, v]) => [k, v.map(s => img('data:image/webp;base64,' + s))]));
 let OB = OB0, ROADS = D.roads.map(smooth), RIV = smooth(D.river), END = D.roads[0].at(-1), CAL = [1, 1];
 // los mapas pintados tienen otros puntos: sus partidas van en una clave nueva (las estrellas no cambian)
-const clave = k => k === 'bosque' ? CLAVE : 'torres-' + k + '-p';
+const clave = k => 'torres-' + k + '-p';
 function cargaMapa(k) { if (k !== mapaId) { mapaId = k; D = DATA[k]; MAP = fondoDe(k); for (const o in FONDO) if (o !== k && o !== 'bosque') { delete FONDO[o]; delete CARGAS[o]; } GH = D.gh || 13; ROADS = D.roads.map(smooth); RIV = smooth(D.river); END = D.roads[0].at(-1); OB = D.seco ? tinteHoja(...D.tinte) : OB0; preparaMapa(); } const P = new Partida(D, GW, GH); for (let d = .1; ; d += .1) { const p = P.at({ lane: 0, d }); if (P.dentro(p.x, p.y, .8) || d > 6) { CAL = [p.x, p.y]; break; } } }
 let J = new Partida(D, GW, GH), T = 0, en = [], TS = [], shots = [], fx = [], ghost = null, sel = null, kind = null, spot = null, pick = null, poder = null, mando = null, diff = 1, speed = 1, pause = false, playing = false, saved = null, mute = false;
 const sync = () => { T = J.T; en = J.en; TS = J.TS; shots = J.shots; fx = J.fx; };
@@ -145,24 +144,28 @@ const cartel = t => { const e = $('cartel'); e.textContent = t; e.className = ''
 // ---- tutorial: globos cortos, una sola vez
 const CLAVE3 = 'torres-tutorial'; let tuto = -1, tutoP = null;
 const finTuto = () => { tuto = -1; guarda(CLAVE3, [1]); $('globo').hidden = true; };
-function buenSitio() { const P = []; for (const l of [0, 1]) for (let d = 1; d < 14; d += .3) P.push(J.at({ lane: l, d })); let b = null, bs = -1; for (const [x, y] of D.sitios) { if (x > VW / cam.cerca - 1.5) continue; const n = P.filter(p => Math.hypot(p.x - x, p.y - y) < 2.7).length; if (n > bs) { bs = n; b = { x, y }; } } return b || { x: D.sitios[0][0], y: D.sitios[0][1] }; }
+function buenSitio() { const P = []; for (const l of [0, 1]) for (let d = 1; d < 14; d += .3) P.push(J.at({ lane: l, d })); let b = null, bs = -1; for (const [x, y] of D.sitios) { if (x > VW / cam.cerca - 1.5) continue; const n = P.filter(p => Math.hypot(p.x - x, p.y - y) < 2.7).length
+    + (py(y - .95) > 118 && py(y) < VH - 110 && px(x) > 60 && px(x) < VW - 80 ? 1000 : 0); // mejor uno que se vea entero, con lugar para el globo encima
+    if (n > bs) { bs = n; b = { x, y }; } } return b || { x: D.sitios[0][0], y: D.sitios[0][1] }; }
 function globo() {
   const g = $('globo'); if (tuto < 0 || !playing || !$('over').hidden) { g.hidden = true; return; }
   if (tuto === 0 && TS.length) tuto = 1; if (tuto === 1 && J.wave) tuto = 2; if (tuto === 3 && (TS.some(t => t.lv) || J.wave > 2)) tuto = 4; if (tuto === 4 && (Object.keys(J.pcd).length || J.wave > 3)) tuto = 5; if (tuto === 5 && (J.movio || J.wave > 4)) return finTuto();
   if (tuto === 2 && J.clear) tuto = 3;
-  let t = '', x = 0, y = 0, sube = 12;
-  if (tuto === 0) { tutoP ||= buenSitio(); x = px(tutoP.x); y = py(tutoP.y - .95); t = 'Toca un punto con banderín para poner tu primera torre'; if (spot) { [x, y] = lugarAro(); y -= 82; t = 'Elige una torre y tócala otra vez para confirmar'; } if (sel || pick) t = ''; }
+  let t = '', x = 0, y = 0, lado = false;
+  if (tuto === 0) { tutoP ||= buenSitio(); x = px(tutoP.x); y = py(tutoP.y - .95); t = 'Toca un punto con banderín para poner tu primera torre'; if (spot) { [x, y] = lugarAro(); lado = true; t = 'Elige una torre y tócala otra vez para confirmar'; } if (sel || pick) t = ''; }
   else if (tuto === 1) { x = parseFloat($('calavera').style.left); y = parseFloat($('calavera').style.top) + 46; t = 'Toca la calavera y empieza la oleada'; }
   else if (tuto === 2 && !corrio && !sel && !spot) { x = VW - 135; y = VH - 6; t = 'Arrastra el mapa para ver el resto del camino'; }
   else if (tuto === 3 && TS[0] && !sel && J.gold >= TORRES[TS[0].k].lv[1].cost) { x = px(TS[0].x); y = py(TS[0].y - alto(TS[0]) - .3); t = 'Toca tu torre para mejorarla'; if (x < 0 || x > VW) t = ''; }
   else if (tuto === 4 && !J.clear) { x = 190; y = VH - 84; t = 'Usa un poder: tócalo aquí abajo y después toca el camino'; }
   else if (tuto === 5 && !sel && !spot) { x = 45; y = VH - 84; t = mando ? 'Ahora toca el camino' : 'Este es tu héroe: tócalo para moverlo'; }
   g.hidden = !t; if (!t) return; g.firstElementChild.textContent = t; g.lastElementChild.hidden = false;
+  // con el menú de torres abierto el globo va al costado, para no tapar los botones
+  if (lado) { const w = g.offsetWidth, h = g.offsetHeight, izq = x - 134 - w; g.className = ''; g.style.left = (izq >= 6 ? izq : Math.min(VW - w - 6, x + 134)) + 'px'; g.style.top = Math.max(6, Math.min(VH - h - 6, y - h / 2)) + 'px'; return; }
   const w = g.offsetWidth, h = g.offsetHeight, abajo = tuto === 1 || y - h - 16 < 0, l = Math.max(6, Math.min(VW - w - 6, x - w / 2)); g.className = tuto === 2 ? '' : abajo ? 'ab' : 'ar'; g.style.left = l + 'px'; g.style.top = (abajo ? Math.min(VH - h - 6, y + 14) : y - h - 12) + 'px'; g.style.setProperty('--x', Math.max(16, Math.min(w - 16, x - l)) + 'px');
 }
 function show(h, p, btns) { $('mundo').hidden = true; $('ot').textContent = h; $('op').textContent = p; $('ob').replaceChildren(...btns.map(([t, f, cl]) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; if (cl) b.className = cl; return b; })); $('over').hidden = false; $('ob').querySelector('.main')?.focus({ preventScroll: true }); }
 const despierta = () => { try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch { } };
-function begin(s, k = mapaId) { cargaMapa(k); mar.a = null; mar.vx = 0; mar.x = LUGARES[capDe(k)].x * mar.A - mar.w * .42; topaMar();  despierta(); if (s) diff = s.diff; J = new Partida(D, GW, GH, diff, s, { ...prog.mej }); sync(); cerrar(); ghost = kind = poder = tutoP = null; nuevos = []; tuto = !s && !lee(CLAVE3).length ? 0 : -1; corrio = false; cam.lista = false; talla(); cam.x = CAL[0] - (CAL[0] < 2 ? 2 : CAL[0] > GW - 2 ? VW / cam.z - 2 : VW / cam.z / 2); cam.y = CAL[1] - VH / cam.z / 2; cam.a = null; cam.vx = cam.vy = 0; topa(); camAntes = ''; playing = true; pause = false; $('mundo').hidden = true; $('over').hidden = true; $('stars').replaceChildren(); keep(); ui(); if (s) say('Seguimos donde quedaste.'); }
+function begin(s, k = mapaId) { cargaMapa(k); mar.a = null; mar.vx = 0; mar.x = LUGARES[capDe(k)].x * mar.A - mar.w * .42; topaMar();  despierta(); if (s) diff = s.diff; J = new Partida(D, GW, GH, diff, s, { ...prog.mej }); sync(); cerrar(); ghost = kind = poder = tutoP = null; nuevos = []; tuto = !s && !lee(CLAVE3).length ? 0 : -1; corrio = false; cam.lista = false; talla(); cam.x = CAL[0] - (CAL[0] < 2 ? 2 : CAL[0] > GW - 2 ? VW / cam.z - 2 : VW / cam.z / 2); cam.y = CAL[1] - VH / cam.z / 2; cam.a = null; cam.vx = cam.vy = 0; topa(); camAntes = ''; playing = true; pause = false; $('mundo').hidden = true; $('over').hidden = true; $('stars').replaceChildren(); keep(); ui(); draw(); if (s) say('Seguimos donde quedaste.'); }
 /*MUNDO*/
 function finish(won) {
   playing = false; saved = null; store(null); cerrar(); if (won) $('stars').replaceChildren(...[0, 1, 2].map(i => { const s = document.createElement('i'); if (i < J.stars) s.className = 'y'; return s; }));
@@ -233,7 +236,7 @@ function loop(t) {
   } else if (vista === 'mapa' && ($('portada').hidden || $('portada').className)) hizo = pintaMar(dt);
   if (hizo || camara || isla) pide(loop); else setTimeout(() => pide(loop), 70);
 }
-const hot = window.claude?.hot; hot?.snapshot?.(() => ({ v: 2, saved, diff }));
-const start = d => { talla(); saved = d?.v === 2 && d.saved || load(); try { localStorage.removeItem('torres-bosque-1'); } catch { } if (d?.diff != null) diff = d.diff; mapa(); if (location.hash !== '#mapa') portada(); else $('portada').hidden = true; };
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ v: 3, saved, diff }));
+const start = d => { talla(); saved = d?.v === 3 && d.saved || load(); try { localStorage.removeItem('torres-bosque-1'); localStorage.removeItem('torres-bosque-2'); } catch { } if (d?.diff != null) diff = d.diff; mapa(); if (location.hash !== '#mapa') portada(); else $('portada').hidden = true; };
 window.__t = { get vivos() { return [VIVOS.length, D.props.length + DECO.length]; }, ENEMIGOS, HOJAS, get J() { return J; }, step, draw, tap, begin, mapa, prog, mundo, GW, get GH() { return GH; }, carga, cam, get D() { return D; }, pant: (x, y) => { const a = px(x), b = py(y); return girado ? [VH - b, a] : [a, b]; }, talla, set sel(t) { cerrar(); sel = t; ui(); }, get mando() { return mando; }, mar, LUGARES, siguiente, get mapaId() { return mapaId; }, get tuto() { return tuto; } };
 Promise.all([MAP, ...Object.values(BODY).flat(), ...Object.values(MED), ...Object.values(UI), CN, AR, HG, CR, OB0, HE, AB, ...Object.values(HOJA)].map(i => i.decode()).concat(document.fonts?.load('20px Lilita').catch(() => 0))).then(() => { { const q = $('heroe').firstElementChild.getContext('2d'), i = UI.heroe, z = i.width * .62; q.drawImage(i, i.width * .2, 0, z, z, 4, 8, 112, 112); } hot?.ready ? hot.ready(start) : start(); $('comenzar').disabled = false; $('pc').textContent = 'Comenzar partida'; requestAnimationFrame(t => { last = t - 40; loop(t); }); });

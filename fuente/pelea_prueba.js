@@ -1,5 +1,5 @@
 // Comprueba en node cada parte de la pelea: cuartel, soldados, héroe, hielo y árbol
-const F=require('./reglas.js'),D=require('./mapa.json');let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'MAL ',n,x)};
+const F=require('./reglas.js'),D=require('./mapa_prueba.json');let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'MAL ',n,x)};
 const N=()=>{const J=new F.Partida(D,26,13,1);J.gold=1e5;J.lives=J.max=1e4;return J},co=(J,s,f)=>{for(let i=0;i<s*40;i++){J.step(1/40);if(f&&f(i))return i/40}return -1},lejos=J=>{const h=J.heroe,E=J.end;h.x=h.hx=20;h.y=h.hy=0.2};
 const S=D.sitios,sx=(a,b)=>S.find(s=>s[0]===a&&s[1]===b);
 {const J=N();lejos(J);const t=J.build('cuartel',6.1,5.25);co(J,4);ok('salen tres soldados',J.tropa.filter(u=>u.k==='soldado').length===3);ok('llegan a su puesto',J.tropa.filter(u=>u.t).every(u=>Math.hypot(u.x-u.hx,u.y-u.hy)<.1));

@@ -8,7 +8,7 @@ const MW = 9.64; // largo del mar, en altos de pantalla
 // Las islas de Efrain comparten recuadro (570 x 386) y el claro redondo cae en CLARO. PASO = una de esas unidades, en altos de pantalla
 const CLARO = [285, 192], PASO = 1.16 / 547, CAMINO = [[-227, 1], [-122, -25], [0, 0], [113, 22], [223, -5]];
 // dónde va la bandera de cada mapa, medido desde el claro; la ciudad tiene sus propias calles
-const PUNTOS = LUGARES.map(L => L.id === 'ciudad' ? [[-145, 52], [-121, -57], [0, 0], [158, 45], [103, -62]] : CAMINO);
+const PUNTOS = LUGARES.map(L => L.id === 'ciudad' ? [[-148, 58], [-108, -56], [0, 0], [156, 46], [78, -56]] : CAMINO);
 const claveMapa = (c, n) => LUGARES[c].id + (n ? n + 1 : ''), capDe = k => LUGARES.findIndex(L => k.replace(/\d+$/, '') === L.id), ganado = k => (prog.est[k] || []).some(Boolean);
 const TODOS = LUGARES.flatMap((L, c) => [0, 1, 2, 3, 4].map(n => claveMapa(c, n))), abierto = k => { const i = TODOS.indexOf(k); return !!MAPAS[k] && (i === 0 || ganado(k) || ganado(TODOS[i - 1])); }, siguiente = k => { const s = TODOS[TODOS.indexOf(k) + 1]; return s && abierto(s) ? s : null; };
 // Deja la isla lista al tamaño de la pantalla: achicarla una sola vez se ve más nítido que hacerlo en cada cuadro

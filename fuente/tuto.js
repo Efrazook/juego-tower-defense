@@ -1,0 +1,4 @@
+// Fotos del tutorial en computador y teléfono: node tuto.js
+const{chromium}=require('/opt/node-tools/node_modules/playwright');(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'});
+for(const[n,w,h]of[['pc',1280,800],['tel',844,390]]){const p=await b.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('file://'+__dirname+'/index.html#mapa');await p.waitForSelector('#l_bosque');await p.click('#l_bosque');await p.click('#jugar');await p.waitForSelector('#globo:not([hidden])');for(const t of[0,300,1500]){await p.waitForTimeout(t);await p.screenshot({path:'g_'+n+t+'.png'})}
+const g=await p.evaluate(()=>{const r=document.querySelector('#globo').getBoundingClientRect();return[r.x+r.width/2,r.bottom]});await p.mouse.click(g[0],g[1]+70);await p.waitForTimeout(900);await p.screenshot({path:'g_'+n+'m.png'});await p.close()}await b.close()})()
