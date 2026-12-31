@@ -152,16 +152,16 @@ function globo() {
   if (tuto === 0 && TS.length) tuto = 1; if (tuto === 1 && J.wave) tuto = 2; if (tuto === 3 && (TS.some(t => t.lv) || J.wave > 2)) tuto = 4; if (tuto === 4 && (Object.keys(J.pcd).length || J.wave > 3)) tuto = 5; if (tuto === 5 && (J.movio || J.wave > 4)) return finTuto();
   if (tuto === 2 && J.clear) tuto = 3;
   let t = '', x = 0, y = 0, lado = false;
-  if (tuto === 0) { tutoP ||= buenSitio(); x = px(tutoP.x); y = py(tutoP.y - .95); t = 'Toca un punto con banderín para poner tu primera torre'; if (spot) { [x, y] = lugarAro(); lado = true; t = 'Elige una torre y tócala otra vez para confirmar'; } if (sel || pick) t = ''; }
-  else if (tuto === 1) { x = parseFloat($('calavera').style.left); y = parseFloat($('calavera').style.top) + 46; t = 'Toca la calavera y empieza la oleada'; }
+  if (tuto === 0) { tutoP ||= buenSitio(); x = px(tutoP.x); y = py(tutoP.y - .95); t = 'Toca un punto con banderín para poner tu primera torre'; if (spot) { [x, y] = lugarAro(); lado = 134; t = 'Elige una torre y tócala otra vez para confirmar'; } if (sel || pick) t = ''; }
+  else if (tuto === 1) { x = parseFloat($('calavera').style.left); y = parseFloat($('calavera').style.top); lado = 44; t = 'Toca la calavera y empieza la oleada'; }
   else if (tuto === 2 && !corrio && !sel && !spot) { x = VW - 135; y = VH - 6; t = 'Arrastra el mapa para ver el resto del camino'; }
   else if (tuto === 3 && TS[0] && !sel && J.gold >= TORRES[TS[0].k].lv[1].cost) { x = px(TS[0].x); y = py(TS[0].y - alto(TS[0]) - .3); t = 'Toca tu torre para mejorarla'; if (x < 0 || x > VW) t = ''; }
   else if (tuto === 4 && !J.clear) { x = 190; y = VH - 84; t = 'Usa un poder: tócalo aquí abajo y después toca el camino'; }
   else if (tuto === 5 && !sel && !spot) { x = 45; y = VH - 84; t = mando ? 'Ahora toca el camino' : 'Este es tu héroe: tócalo para moverlo'; }
   g.hidden = !t; if (!t) return; g.firstElementChild.textContent = t; g.lastElementChild.hidden = false;
-  // con el menú de torres abierto el globo va al costado, para no tapar los botones
-  if (lado) { const w = g.offsetWidth, h = g.offsetHeight, izq = x - 134 - w; g.className = ''; g.style.left = (izq >= 6 ? izq : Math.min(VW - w - 6, x + 134)) + 'px'; g.style.top = Math.max(6, Math.min(VH - h - 6, y - h / 2)) + 'px'; return; }
-  const w = g.offsetWidth, h = g.offsetHeight, abajo = tuto === 1 || y - h - 16 < 0, l = Math.max(6, Math.min(VW - w - 6, x - w / 2)); g.className = tuto === 2 ? '' : abajo ? 'ab' : 'ar'; g.style.left = l + 'px'; g.style.top = (abajo ? Math.min(VH - h - 6, y + 14) : y - h - 12) + 'px'; g.style.setProperty('--x', Math.max(16, Math.min(w - 16, x - l)) + 'px');
+  // el globo va al costado de la calavera y del menú de torres, para no tapar botones
+  if (lado) { const w = g.offsetWidth, h = g.offsetHeight, izq = x - lado - w; g.className = ''; g.style.left = (izq >= 6 ? izq : Math.min(VW - w - 6, x + lado)) + 'px'; g.style.top = Math.max(6, Math.min(VH - h - 6, y - h / 2)) + 'px'; return; }
+  const w = g.offsetWidth, h = g.offsetHeight, abajo = y - h - 16 < 0, l = Math.max(6, Math.min(VW - w - 6, x - w / 2)); g.className = tuto === 2 ? '' : abajo ? 'ab' : 'ar'; g.style.left = l + 'px'; g.style.top = (abajo ? Math.min(VH - h - 6, y + 14) : y - h - 12) + 'px'; g.style.setProperty('--x', Math.max(16, Math.min(w - 16, x - l)) + 'px');
 }
 function show(h, p, btns) { $('mundo').hidden = true; $('ot').textContent = h; $('op').textContent = p; $('ob').replaceChildren(...btns.map(([t, f, cl]) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; if (cl) b.className = cl; return b; })); $('over').hidden = false; $('ob').querySelector('.main')?.focus({ preventScroll: true }); }
 const despierta = () => { try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch { } };
