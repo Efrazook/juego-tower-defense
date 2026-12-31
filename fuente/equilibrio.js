@@ -1,8 +1,8 @@
-// Juega partidas simuladas con distintas estrategias. Uso: node equilibrio.js [dificultad 0-2]
-const F=require('./reglas.js');const D=require('./mapa.json'),GW=26,GH=13;
+// MEJ='{"flecha":1}' delante simula mejoras compradas. Juega partidas simuladas con distintas estrategias. Uso: node equilibrio.js [dificultad 0-2]
+const F=require('./reglas.js');const MP=process.argv[3]||'bosque',D=Object.assign({id:MP},require(MP==='bosque'?'./mapa.json':'./mapa_'+MP+'.json')),GW=26,GH=13;
 const S={mixta:'f f c h +f +c x ++f +h c +x ++c x +f ++x ++h +c +x ++f ++c',flechas:'f f f +f +f f +f ++f ++f f +f ++f ++f',canones:'f c c +c c +c +f ++c +c ++c ++f',magia:'f h x +x h +h x ++x +x ++h ++x +f',novato:'f f c h f c f h f c f x f c h f f',ejercito:'f u f +f i +u f +f ++f a +i ++u +a ++f ++a',frio:'i f u i +i +f +u ++i f +f ++i ++f ++u',arboles:'a f +f a f +a +f ++f ++a i +i ++f +a ++a',cuarteles:'f u f +f u +u i +f ++f ++u +i +u ++f ++u',todo:'f c u i +f +u +c x a +i ++f ++u +x ++c ++x +a ++i',sinmejorar:'f f f f f f f f f f'};
 const K={f:'flecha',c:'canon',h:'hongo',x:'cristal',u:'cuartel',i:'hielo',a:'arbol'};
-function jugar(plan,diff){const J=new F.Partida(D,GW,GH,diff,null,globalThis.MEJ||{});plan=plan.split(' ');let n=0;const spots=D.sitios;
+function jugar(plan,diff){const J=new F.Partida(D,GW,GH,diff,null,JSON.parse(process.env.MEJ||'{}'));plan=plan.split(' ');let n=0;const spots=D.sitios;
  const cov=(x,y,r)=>{let c=0;for(const R of J.roads)for(let i=0;i<R.length;i+=4)if(Math.hypot(R[i][0]-x,R[i][1]-y)<r)c++;return c};
  const gasta=()=>{for(let g=0;g<40;g++){const a=n<plan.length?plan[n]:plan[Math.floor(plan.length/2)+(n-plan.length)%Math.ceil(plan.length/2)],k=K[a.at(-1)],up=a.length-1;
   if(up){const t=J.TS.filter(t=>t.k===k&&(up===1?t.lv===0:t.lv<3)).sort((a,b)=>b.lv-a.lv)[0];if(!t){n++;continue}const o=J.options(t),to=o[J.TS.indexOf(t)%o.length];if(!J.upgrade(t,to))return;if(up===1||t.lv>2)n++}

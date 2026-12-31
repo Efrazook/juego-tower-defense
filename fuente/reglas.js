@@ -77,8 +77,29 @@ const OLEADAS = [
   [['sapo', 7, 1.6, 0], ['jabali', 20, .45, 2]],
   [['oso', 6, 2.2, 0], ['ciervo', 4, 2.6, 1], ['cuervo', 10, .7, 6]],
   [['escarabajo', 22, .55, 0], ['rata', 26, .35, 6], ['sapo', 5, 2, 3]],
-  [['rey', 1, 1, 0], ['oso', 5, 2.4, 4], ['cuervo', 14, .8, 8], ['jabali', 20, .6, 6]]
+  [['oso', 8, 1.9, 0], ['ciervo', 3, 3, 3], ['cuervo', 14, .8, 8], ['jabali', 24, .5, 6]]
 ];
+// Cada mapa: sus oleadas y dur, cuánto más aguantan los enemigos. El jefe sale en el quinto mapa de cada capítulo.
+const MAPAS = {
+  bosque: { olas: OLEADAS, dur: 1 },
+  bosque2: { dur: 1.04, olas: [
+    [['jabali', 10, 1, 0]], [['rata', 16, .6, 0]], [['jabali', 10, .8, 0], ['cuervo', 4, 1.4, 4]], [['escarabajo', 8, 1.2, 0], ['rata', 12, .5, 4]],
+    [['sapo', 4, 2.4, 0], ['jabali', 12, .7, 3]], [['cuervo', 8, 1, 0], ['ciervo', 2, 3, 3]], [['escarabajo', 14, .8, 0], ['ciervo', 3, 3, 3]], [['oso', 4, 3, 0], ['cuervo', 10, .8, 4]],
+    [['rata', 34, .3, 0], ['sapo', 6, 1.7, 3]], [['escarabajo', 18, .6, 0], ['ciervo', 5, 2.4, 2], ['cuervo', 10, .8, 6]], [['oso', 8, 1.9, 0], ['jabali', 24, .5, 4], ['cuervo', 14, .7, 8]]] },
+  bosque3: { dur: .95, olas: [
+    [['jabali', 12, .9, 0]], [['escarabajo', 7, 1.2, 0]], [['rata', 20, .45, 0], ['jabali', 8, .9, 5]], [['cuervo', 9, 1, 0], ['escarabajo', 6, 1.2, 3]],
+    [['sapo', 6, 1.9, 0], ['ciervo', 2, 3, 3]], [['oso', 3, 3, 0], ['jabali', 16, .6, 3]], [['cuervo', 9, 1, 0], ['rata', 18, .45, 4]], [['escarabajo', 18, .7, 0], ['ciervo', 4, 2.6, 2]],
+    [['oso', 6, 2.2, 0], ['sapo', 6, 1.9, 4]], [['cuervo', 13, .8, 0], ['escarabajo', 14, .7, 4]], [['oso', 9, 1.8, 0], ['ciervo', 5, 2.4, 3], ['rata', 36, .3, 6]]] },
+  bosque4: { dur: 1.06, olas: [
+    [['rata', 18, .6, 0]], [['jabali', 14, .8, 0], ['escarabajo', 3, 2, 5]], [['cuervo', 5, 1.4, 0], ['rata', 10, .6, 3]], [['escarabajo', 12, .9, 0], ['ciervo', 2, 3, 3]],
+    [['oso', 3, 3, 0], ['cuervo', 8, .9, 3]], [['sapo', 8, 1.6, 0], ['jabali', 14, .6, 3]], [['escarabajo', 18, .65, 0], ['cuervo', 7, 1, 5]], [['oso', 6, 2.2, 0], ['ciervo', 4, 2.6, 2]],
+    [['rata', 44, .26, 0], ['cuervo', 10, .9, 4]], [['sapo', 10, 1.4, 0], ['escarabajo', 16, .7, 4]], [['oso', 8, 1.9, 0], ['cuervo', 12, .8, 4]], [['oso', 10, 1.6, 0], ['ciervo', 6, 2, 3], ['escarabajo', 20, .6, 6]]] },
+  bosque5: { dur: 1.15, olas: [
+    [['jabali', 14, .8, 0]], [['escarabajo', 9, 1, 0], ['rata', 10, .6, 3]], [['cuervo', 6, 1.3, 0], ['jabali', 10, .7, 3]], [['sapo', 6, 1.9, 0], ['ciervo', 2, 3, 3]],
+    [['oso', 4, 2.6, 0], ['escarabajo', 8, 1, 3]], [['cuervo', 9, 1, 0], ['rata', 20, .4, 3]], [['escarabajo', 20, .6, 0], ['ciervo', 4, 2.6, 2]], [['oso', 7, 2, 0], ['cuervo', 9, 1, 4]],
+    [['sapo', 11, 1.3, 0], ['jabali', 24, .45, 3]], [['oso', 8, 1.8, 0], ['escarabajo', 18, .6, 4], ['ciervo', 4, 2.6, 5]], [['cuervo', 15, .7, 0], ['rata', 40, .28, 3]],
+    [['rey', 1, 1, 0], ['oso', 7, 2.1, 4], ['cuervo', 13, .8, 8], ['jabali', 24, .5, 6]]] }
+};
 const DIFICULTAD = [{ name: 'Tranquila', hp: .88 }, { name: 'Normal', hp: 1.3 }, { name: 'Experta', hp: 1.44 }];
 const VIDAS = 20, ORO = 230;
 
@@ -118,7 +139,7 @@ const MEJORAS = {
 
 class Partida {
   constructor(D, GW, GH, diff = 1, saved, mej = {}) {
-    Object.assign(this, { D, GW, GH, diff, gold: ORO + (mej.bosque > 0 ? 25 : 0), lives: VIDAS + (mej.bosque > 2 ? 3 : 0), mej, wave: 0, clear: true, over: null, T: 0, en: [], TS: [], shots: [], fx: [], queue: [], ev: [], charcos: [], abejas: [], kills: 0, n: 0, pcd: {}, caen: [], esp: 0, tropa: [] });
+    this.reg = MAPAS[D.id] || MAPAS.bosque; this.olas = this.reg.olas; Object.assign(this, { D, GW, GH, diff, gold: ORO + (mej.bosque > 0 ? 25 : 0), lives: VIDAS + (mej.bosque > 2 ? 3 : 0), mej, wave: 0, clear: true, over: null, T: 0, en: [], TS: [], shots: [], fx: [], queue: [], ev: [], charcos: [], abejas: [], kills: 0, n: 0, pcd: {}, caen: [], esp: 0, tropa: [] });
     this.roads = D.roads.map(smooth); this.riv = smooth(D.river); this.end = D.roads[0].at(-1);
     const a = D.roads[0][0], b = this.end, L = Math.hypot(b[0] - a[0], b[1] - a[1]); this.lanes = [...this.roads, [[a[0], a[1], 0], [b[0], b[1], L]]];
     this.max = this.lives; this.tab = {}; for (const k in TORRES) this.tab[k] = TORRES[k].lv.map(L => { L = { ...L }; MEJORAS[k].t.slice(0, mej[k] || 0).forEach(m => m[2](L)); return L; });
@@ -142,7 +163,7 @@ class Partida {
   value(t) { return t.fresh ? t.spent : Math.floor(t.spent * (this.mej.bosque > 1 ? .8 : .7) + 1e-6); }
   sell(t) { this.gold += this.value(t); this.TS.splice(this.TS.indexOf(t), 1); this.dust(t); this.ev.push('sell'); }
   dust(t) { for (let i = 0; i < 10; i++) this.fx.push({ k: 'puff', x: t.x, y: t.y, vx: Math.cos(i * .63) * 1.2, vy: Math.sin(i * .63) * .5, t: 0, l: .45 }); }
-  get canCall() { return !this.over && this.wave < OLEADAS.length && !this.queue.length; }
+  get canCall() { return !this.over && this.wave < this.olas.length && !this.queue.length; }
   bonus() { return 22 + this.wave * 5; }
   // premio por llamar antes: baja de 25 a 0 en 20 segundos desde que se puede llamar
   early() { return this.wave && this.canCall ? Math.round(25 * Math.max(0, 1 - (this.esp || 0) / 20)) : 0; }
@@ -156,11 +177,11 @@ class Partida {
   call() {
     if (!this.canCall) return false;
     this.gold += this.early() + (this.clear ? 0 : this.bonus()); this.esp = 0;
-    const w = OLEADAS[this.wave++]; this.clear = false; for (const t of this.TS) t.fresh = false;
+    const w = this.olas[this.wave++]; this.clear = false; for (const t of this.TS) t.fresh = false;
     for (const [k, n, gap, wait] of w) for (let i = 0; i < n; i++) this.queue.push({ k, at: this.T + wait + i * gap });
     this.queue.sort((a, b) => a.at - b.at); this.ev.push('wave'); return true;
   }
-  spawn(k, lane, d = .3) { const E = ENEMIGOS[k], w = this.wave - 1, hp = E.hp * DIFICULTAD[this.diff].hp * (1 + w * .09 + w * w * .013); const e = { id: this.uid = (this.uid || 0) + 1, k, lane, d: Math.max(.1, d), hp, max: hp, goo: 0, gooF: 1, hit: 0, ven: 0, vd: 0, vf: 1, root: 0, imm: 0 }; this.en.push(e); return e; }
+  spawn(k, lane, d = .3) { const E = ENEMIGOS[k], w = this.wave - 1, hp = E.hp * this.reg.dur * DIFICULTAD[this.diff].hp * (1 + w * .09 + w * w * .013); const e = { id: this.uid = (this.uid || 0) + 1, k, lane, d: Math.max(.1, d), hp, max: hp, goo: 0, gooF: 1, hit: 0, ven: 0, vd: 0, vf: 1, root: 0, imm: 0 }; this.en.push(e); return e; }
   hurt(e, d, magic) { const a = ENEMIGOS[e.k].arm; e.hp -= a && !magic ? d * a : d; }
   best(t, g, skip = []) { const air = TORRES[t.k].air; let b = null; for (const e of this.en) { if (e.hp <= 0 || skip.includes(e) || (ENEMIGOS[e.k].fly && !air)) continue; const p = this.at(e); if (p.x < 0 || p.y < 0) continue; if (Math.hypot(p.x - t.x, p.y - t.y) < g && (!b || this.left(e) < this.left(b))) b = e; } return b; }
   aimHongo(t, dt) {
@@ -245,7 +266,7 @@ class Partida {
       else if (this.left(e) < .8) { e.gone = true; this.lives = Math.max(0, this.lives - E.hurt); this.ev.push('leak'); fx.push({ k: 'heart', x: this.end[0], y: this.end[1] - 1.2, vx: 0, vy: -.6, t: 0, l: 1, n: E.hurt }); if (!this.lives && !this.over) { this.over = 'lost'; this.ev.push('lost'); } } }
     this.en = this.en.filter(e => e.hp > 0 && !e.gone); this.shots = this.shots.filter(s => s.t < 1);
     for (const f of fx) { f.t += dt; if (f.vx != null) { f.x += f.vx * dt; f.y += f.vy * dt; if (f.k === 'd') f.vy += 6 * dt; } } this.fx = fx.filter(f => f.t < f.l);
-    if (!this.clear && !this.over && !this.queue.length && !this.en.length) { this.clear = true; if (this.wave === OLEADAS.length) { this.over = 'won'; this.ev.push('won'); } else { this.gold += this.bonus(); this.ev.push('clear'); } }
+    if (!this.clear && !this.over && !this.queue.length && !this.en.length) { this.clear = true; if (this.wave === this.olas.length) { this.over = 'won'; this.ev.push('won'); } else { this.gold += this.bonus(); this.ev.push('clear'); } }
   }
   get stars() { const p = this.max - this.lives; return p <= 2 ? 3 : p <= 10 ? 2 : 1; }
 }
@@ -322,4 +343,4 @@ Object.assign(Partida.prototype, {
 const TALLA = [.82, .9, .98, 1.08];
 // punta de la vara del hechicero
 const VARA = t => { const S = 1.75 * u * fg(t); return { x: t.x + t.face * 146 * S, y: piso(t) - 158 * S }; };
-if (typeof module !== 'undefined') module.exports = { HEROE, TORRES, ENEMIGOS, OLEADAS, DIFICULTAD, PODERES, MEJORAS, Partida, near };
+if (typeof module !== 'undefined') module.exports = { MAPAS, HEROE, TORRES, ENEMIGOS, OLEADAS, DIFICULTAD, PODERES, MEJORAS, Partida, near };
