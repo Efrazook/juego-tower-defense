@@ -1,28 +1,32 @@
 // Reglas del juego: torres, enemigos, oleadas y dinero. No dibuja nada.
 // Distancias en casillas, tiempos en segundos. Para equilibrar, cambia las tablas de arriba.
 
-// Cada torre: nivel 1, nivel 2 y dos ramas finales (posiciones 2 y 3).
+// Cada torre: niveles 1, 2 y 3, y dos especialidades de nivel 4 (posiciones 3 y 4).
 const TORRES = {
   flecha: { name: 'Flechas', info: 'Rápida. Alcanza a los voladores.', air: true, lv: [
     { cost: 70, range: 2.7, dmg: 15, wait: .1 },
-    { cost: 60, range: 2.95, dmg: 25, wait: .06 },
-    { cost: 130, range: 3.1, dmg: 32, wait: .04, multi: 2, name: 'Doble tiro', info: 'dos enemigos a la vez' },
-    { cost: 140, range: 3.8, dmg: 95, wait: .6, pierce: true, name: 'Flecha pesada', info: 'más lejos, rompe armaduras' }] },
+    { cost: 45, range: 2.85, dmg: 21, wait: .08 },
+    { cost: 70, range: 3, dmg: 28, wait: .05 },
+    { cost: 130, range: 3.2, dmg: 39, wait: .04, multi: 2, name: 'Doble tiro', info: 'dos enemigos a la vez' },
+    { cost: 140, range: 3.6, dmg: 110, wait: .6, pierce: true, name: 'Flecha pesada', info: 'más lejos, rompe armaduras' }] },
   canon: { name: 'Miel', info: 'Golpea a varios y los deja lentos. No alcanza a los voladores.', lv: [
     { cost: 100, range: 2.7, dmg: 26, wait: .45, area: .85, slow: .57, slowT: 1.3 },
-    { cost: 90, range: 2.9, dmg: 44, wait: .4, area: .95, slow: .55, slowT: 1.5 },
-    { cost: 170, range: 3.2, dmg: 88, wait: .4, area: 1.35, slow: .55, slowT: 1.5, name: 'Gran panal', info: 'explosión enorme' },
-    { cost: 150, range: 3, dmg: 52, wait: .3, area: 1.15, slow: .3, slowT: 2.6, name: 'Miel espesa', info: 'casi los detiene' }] },
+    { cost: 65, range: 2.85, dmg: 37, wait: .43, area: .9, slow: .56, slowT: 1.4 },
+    { cost: 95, range: 3, dmg: 52, wait: .4, area: 1, slow: .55, slowT: 1.6 },
+    { cost: 170, range: 3.3, dmg: 100, wait: .4, area: 1.35, slow: .55, slowT: 1.5, name: 'Gran panal', info: 'explosión enorme' },
+    { cost: 150, range: 3.1, dmg: 62, wait: .3, area: 1.15, slow: .3, slowT: 2.6, name: 'Miel espesa', info: 'casi los detiene' }] },
   hongo: { name: 'Hongo', info: 'Envenena y frena a todos los cercanos. El veneno ignora armaduras.', lv: [
     { cost: 90, range: 2, dmg: 11, wait: 1.1, slow: .7 },
-    { cost: 80, range: 2.2, dmg: 19, wait: 1, slow: .68 },
-    { cost: 160, range: 2.35, dmg: 42, wait: .9, slow: .65, name: 'Esporas letales', info: 'veneno mucho más fuerte' },
-    { cost: 150, range: 2.4, dmg: 23, wait: .9, slow: .6, root: .9, name: 'Raíces', info: 'los deja quietos un momento' }] },
+    { cost: 60, range: 2.1, dmg: 16, wait: 1.05, slow: .69 },
+    { cost: 85, range: 2.25, dmg: 23, wait: 1, slow: .67 },
+    { cost: 160, range: 2.4, dmg: 48, wait: .9, slow: .65, name: 'Esporas letales', info: 'veneno mucho más fuerte' },
+    { cost: 150, range: 2.45, dmg: 29, wait: .9, slow: .6, root: .9, name: 'Raíces', info: 'los deja quietos un momento' }] },
   cristal: { name: 'Cristal', info: 'Rayo mágico que atraviesa armaduras.', air: true, lv: [
     { cost: 140, range: 2.9, dmg: 62, wait: .5 },
-    { cost: 120, range: 3.1, dmg: 104, wait: .4 },
-    { cost: 220, range: 3.4, dmg: 230, wait: .3, name: 'Rayo solar', info: 'daño enorme a uno' },
-    { cost: 210, range: 3.2, dmg: 92, wait: .3, multi: 3, name: 'Rayo en cadena', info: 'salta a tres enemigos' }] }
+    { cost: 85, range: 3, dmg: 88, wait: .45 },
+    { cost: 125, range: 3.15, dmg: 122, wait: .4 },
+    { cost: 220, range: 3.35, dmg: 260, wait: .3, name: 'Rayo solar', info: 'daño enorme a uno' },
+    { cost: 210, range: 3.3, dmg: 108, wait: .3, multi: 3, name: 'Rayo en cadena', info: 'salta a tres enemigos' }] }
 };
 
 // hurt = vidas que quita, arm = resiste flechas y miel, fly = vuela directo a la meta,
@@ -53,7 +57,7 @@ const OLEADAS = [
   [['escarabajo', 22, .55, 0], ['rata', 26, .35, 6], ['sapo', 5, 2, 3]],
   [['rey', 1, 1, 0], ['oso', 5, 2.4, 4], ['cuervo', 14, .8, 8], ['jabali', 20, .6, 6]]
 ];
-const DIFICULTAD = [{ name: 'Tranquila', hp: .72 }, { name: 'Normal', hp: .95 }, { name: 'Experta', hp: 1.3 }];
+const DIFICULTAD = [{ name: 'Tranquila', hp: .8 }, { name: 'Normal', hp: 1.14 }, { name: 'Experta', hp: 1.3 }];
 const VIDAS = 20, ORO = 230;
 
 const smooth = P => { const R = []; let len = 0; for (let i = 0; i < P.length - 1; i++) { const a = P[i - 1] || P[i], b = P[i], d = P[i + 1], e = P[i + 2] || d;
@@ -64,9 +68,13 @@ const rnd = i => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v -
 // Geometría de los dibujos, porque los disparos salen de la boca del cañón o de la punta de la flecha
 const u = 2.5 / 1422, CS = 1.7 * u, PV = [130, 165], AS = 1.85 * u;
 const MUZ = [null, [262, 118], [258, 198], [228, 214], [255, 92], [235, 75]], TIP = [null, [289, 130], [282, 192], [170, 284], [289, 98], [160, 10]];
-const ax = (t, p, f) => t.x + (p[0] - 160) * AS * f, ay = (t, p) => t.y + .14 - 1172 * u + (p[1] - 303) * AS;
-const wx = (t, p, f) => t.x + (p[0] - 158) * CS * f, by0 = t => t.y + .14 - 1147 * u, wy = (t, p) => by0(t) + (p[1] - 294) * CS;
-const CRY = t => ({ x: t.x, y: t.y + .14 - 1470 * u });
+// La torre crece con el nivel. CUERPO viene de torres.py: ancho, alto, centro y altura de la plataforma del dibujo, en casillas. FIG: tamaño del personaje de arriba. SUELO: cuánto baja la base desde el centro del punto.
+const CUERPO = {"flecha": [[1.151, 1.112, 0.566, 0.748], [1.21, 1.727, 0.605, 1.379], [1.439, 2.615, 0.724, 2.254], [1.688, 3.049, 0.85, 2.594]], "hongo": [[0.941, 1.166, 0.475, 0.865], [1.137, 1.756, 0.571, 1.434], [1.424, 2.634, 0.712, 2.284], [1.629, 3.049, 0.822, 2.64]], "canon": [[0.956, 0.927, 0.477, 0.637], [1.088, 1.541, 0.546, 1.261], [1.068, 2.263, 0.533, 1.959], [1.859, 3.049, 0.931, 2.606]], "cristal": [[0.566, 1.049, 0.283, 0.951], [0.893, 1.649, 0.446, 1.495], [1.327, 2.449, 0.663, 2.221], [1.654, 3.049, 0.827, 2.765]]};
+const FIG = [.74, .9, 1.08, 1.3], SUELO = [.2, .26, .32, .34];
+const nv = t => Math.min(3, t.lv || 0), alto = t => CUERPO[t.k][nv(t)][1], fg = t => FIG[nv(t)], piso = t => t.y + SUELO[nv(t)] - CUERPO[t.k][nv(t)][3];
+const ax = (t, p, f) => t.x + (p[0] - 160) * AS * fg(t) * f, ay = (t, p) => piso(t) + (p[1] - 303) * AS * fg(t);
+const wx = (t, p, f) => t.x + (p[0] - 158) * CS * fg(t) * f, by0 = piso, wy = (t, p) => by0(t) + (p[1] - 294) * CS * fg(t);
+const CRY = t => ({ x: t.x, y: piso(t) - 180 * u * fg(t) });
 const rowFor = (a, cur, k) => { const lim = k === 'flecha' ? [[-99, -62, 5], [-62, -20, 4], [-20, 18, 1], [18, 60, 2], [60, 99, 3]] : [[-99, -42, 5], [-42, -20, 4], [-20, 10, 1], [10, 38, 2], [38, 99, 3]];
   const now = lim.find(l => l[2] === cur); if (now && a > now[0] - 4 && a < now[1] + 4) return cur; return lim.find(l => a >= l[0] && a < l[1])[2]; };
 
@@ -88,9 +96,9 @@ class Partida {
     this.roads = D.roads.map(smooth); this.riv = smooth(D.river); this.end = D.roads[0].at(-1);
     const a = D.roads[0][0], b = this.end, L = Math.hypot(b[0] - a[0], b[1] - a[1]); this.lanes = [...this.roads, [[a[0], a[1], 0], [b[0], b[1], L]]];
     this.max = this.lives; this.tab = {}; for (const k in TORRES) this.tab[k] = TORRES[k].lv.map(L => { L = { ...L }; MEJORAS[k].t.slice(0, mej[k] || 0).forEach(m => m[2](L)); return L; });
-    if (saved) { Object.assign(this, { diff: saved.diff, gold: saved.gold, lives: saved.lives, max: saved.max || VIDAS, wave: saved.wave, kills: saved.kills }); for (const [k, x, y, lv, spent] of saved.towers) if (TORRES[k] && this.sitio(x, y, .1)) this.make(k, x, y, lv, spent); }
+    if (saved) { Object.assign(this, { diff: saved.diff, gold: saved.gold, lives: saved.lives, max: saved.max || VIDAS, wave: saved.wave, kills: saved.kills }); for (const [k, x, y, lv, spent] of saved.towers.map(q => saved.v === 4 || q[3] < 2 ? q : [q[0], q[1], q[2], q[3] + 1, q[4]])) if (TORRES[k] && this.sitio(x, y, .1)) this.make(k, x, y, lv, spent); }
   }
-  save() { return { diff: this.diff, gold: this.gold, lives: this.lives, max: this.max, wave: this.wave, kills: this.kills, towers: this.TS.map(t => [t.k, t.x, t.y, t.lv, t.spent]) }; }
+  save() { return { v: 4, diff: this.diff, gold: this.gold, lives: this.lives, max: this.max, wave: this.wave, kills: this.kills, towers: this.TS.map(t => [t.k, t.x, t.y, t.lv, t.spent]) }; }
   make(k, x, y, lv = 0, spent = 0) { const t = { k, x, y, lv, spent, cd: .4, row: 1, face: 1, flip: 1, fire: -1, tgt: null, shot: false, poseT: 9, born: this.T, fresh: false }; this.TS.push(t); return t; }
   st(t) { return this.tab[t.k][t.lv]; }
   at(e, d = e.d) { const R = this.lanes[e.lane]; let lo = 0, hi = R.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; R[m][2] < d ? lo = m : hi = m; } const a = R[lo], b = R[hi], k = Math.min(1, (d - a[2]) / (b[2] - a[2] || 1)); return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k }; }
@@ -101,7 +109,7 @@ class Partida {
   torre(s) { return this.TS.find(t => t.x === s[0] && t.y === s[1]); }
   why(x, y) { const s = this.sitio(x, y); return !s ? 'Las torres van en los puntos con banderín.' : this.torre(s) ? 'Ese punto ya tiene una torre.' : ''; }
   build(k, x, y) { const c = TORRES[k].lv[0].cost; if (this.over || this.gold < c || this.why(x, y)) return null; this.gold -= c; const s = this.sitio(x, y), t = this.make(k, s[0], s[1], 0, c); t.fresh = this.clear; this.dust(t); this.ev.push('build'); return t; }
-  options(t) { return t.lv === 0 ? [1] : t.lv === 1 ? [2, 3] : []; }
+  options(t) { return t.lv < 2 ? [t.lv + 1] : t.lv === 2 ? [3, 4] : []; }
   upgrade(t, to) { const L = TORRES[t.k].lv[to]; if (this.over || !this.options(t).includes(to) || this.gold < L.cost) return false; this.gold -= L.cost; t.spent += L.cost; t.lv = to; t.upT = this.T; this.ev.push('up'); return true; }
   // Recién puesta y sin oleada en curso se devuelve todo: sirve para deshacer.
   value(t) { return t.fresh ? t.spent : Math.floor(t.spent * (this.mej.bosque > 1 ? .8 : .7) + 1e-6); }
