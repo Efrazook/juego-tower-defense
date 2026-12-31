@@ -102,10 +102,12 @@ const poly2 = (q, p, f) => { q.beginPath(); p.forEach((v, i) => q[i ? 'lineTo' :
 function pintaPortada() {
   const cn = $('pfondo'), d = Math.min(2, devicePixelRatio || 1), w = VW, h = VH, q = cn.getContext('2d'); cn.width = w * d; cn.height = h * d; q.setTransform(d, 0, 0, d, 0, 0); q.imageSmoothingQuality = 'high';
   const cubre = (I, fx, fy, z0 = 1) => { const z = Math.max(w / I.width, h / I.height) * z0, a = I.width * z, b = I.height * z; q.drawImage(I, (w - a) * fx, (h - b) * fy, a, b); };
-  if (UI.portada) { cubre(UI.portada, .5, .5); return; } cubre(MAP1, .1, .3, 2.1);
+  if (UI.portada) { cubre(UI.portada, .5, .5); return; } cubre(MAP1, .1, .3, 1.3);
   const g = q.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(10,28,18,.62)'); g.addColorStop(.45, 'rgba(10,28,18,.05)'); g.addColorStop(1, 'rgba(10,28,18,.6)'); q.fillStyle = g; q.fillRect(0, 0, w, h);
   const pon = (I, x, y, a, m = 1, sx = 0, sy = 0, sw = I.width, s2 = I.height) => { const b = a * sw / s2; q.beginPath(); q.ellipse(x, y - a * .02, b * .42, a * .06, 0, 0, 7); q.fillStyle = 'rgba(10,20,12,.4)'; q.fill(); q.save(); q.translate(x, y); q.scale(m, 1); q.drawImage(I, sx, sy, sw, s2, -b / 2, -a, b, a); q.restore(); };
-  pon(BODY.cuartel[3], w * .87, h * .72, h * .5); pon(BODY.cristal[3], w * .115, h * .74, h * .6); pon(AB, w * .245, h * .93, h * .62, 1, 0, 4 * 256, 256, 256); pon(UI.heroe, w * .75, h * .95, h * .52, -1);
+// ninguna figura se agranda mucho más que su dibujo, para que no salga borrosa
+  const al = (I, k) => Math.min(h * k, I.height / d * 1.25), fig = (I, x, y, k, m) => pon(I, w * x, h * y, al(I, k), m);
+  fig(BODY.cuartel[3], .865, .7, .4); fig(BODY.cristal[3], .135, .7, .47); fig(BODY.arbol[3], .27, .9, .45); fig(UI.heroe, .745, .9, .34, -1);
 }
-const portada = () => { pintaPortada(); $('portada').hidden = false; $('portada').className = ''; $('comenzar').focus({ preventScroll: true }); };
+const portada = () => { pintaPortada(); $('portada').hidden = false; $('portada').className = ''; };
 $('comenzar').onclick = () => { try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch { } snd('up'); completa(); const p = $('portada'); mar.visto = false; mapa(); p.className = 'sale'; setTimeout(() => { p.hidden = true; }, 450); };
