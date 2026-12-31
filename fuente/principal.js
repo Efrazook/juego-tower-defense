@@ -25,12 +25,15 @@ function talla() {
   const a = $('app'); a.style.width = VW + 'px'; a.style.height = VH + 'px'; a.style.transform = girado ? 'translateX(' + VH + 'px) rotate(90deg)' : 'none'; a.classList.toggle('girado', girado); a.classList.toggle('bajo', VH < 520);
   cam.min = Math.max(VW / GW, VH / GH); cam.cerca = Math.max(cam.min, Math.min(VW / 13.5, VH / 6.2, 92)); cam.max = Math.max(cam.cerca * 1.5, 100); cam.z = Math.max(cam.min, Math.min(cam.max, cam.lista ? cam.z : cam.cerca)); cam.lista = true; cam.x = cx - VW / cam.z / 2; cam.y = cy - VH / cam.z / 2; topa();
 }
-const topa = () => { cam.x = Math.max(0, Math.min(GW - VW / cam.z, cam.x)); cam.y = Math.max(0, Math.min(GH - VH / cam.z, cam.y)); };
+// el mapa se puede arrastrar un poco más allá del borde de arriba y de abajo, para sacar los puntos de debajo de los botones
+const aire = () => [Math.min(80, VH * .2), Math.min(130, VH * .32)];
+const topaY = (y, z) => { const [a, b] = aire(); return Math.max(-a / z, Math.min(GH - (VH - b) / z, y)); };
+const topa = () => { cam.x = Math.max(0, Math.min(GW - VW / cam.z, cam.x)); cam.y = topaY(cam.y, cam.z); };
 const px = x => (x - cam.x) * cam.z, py = y => (y - cam.y) * cam.z, enPantalla = e => girado ? [e.clientY, VH - e.clientX] : [e.clientX, e.clientY], pos = e => { const [a, b] = enPantalla(e); return [a / cam.z + cam.x, b / cam.z + cam.y]; };
 const zoomEn = (z, a, b) => { z = Math.max(cam.min, Math.min(cam.max, z)); cam.x += a / cam.z - a / z; cam.y += b / cam.z - b / z; cam.z = z; topa(); };
 const mira = (x, y, z = cam.z) => { cam.a = { x, y, z }; cam.vx = cam.vy = 0; };
 function mueveCam(dt) {
-  if (cam.a) { const A = cam.a, k = 1 - Math.exp(-dt * 9), cx = cam.x + VW / cam.z / 2, cy = cam.y + VH / cam.z / 2, z = cam.z + (A.z - cam.z) * k, mx = VW / z / 2, my = VH / z / 2, tx = Math.max(mx, Math.min(GW - mx, A.x)), ty = Math.max(my, Math.min(GH - my, A.y)), nx = cx + (tx - cx) * k, ny = cy + (ty - cy) * k; cam.z = z; cam.x = nx - mx; cam.y = ny - my; topa(); if (Math.hypot(tx - nx, ty - ny) < .02 && Math.abs(A.z - z) < .2) cam.a = null; }
+  if (cam.a) { const A = cam.a, k = 1 - Math.exp(-dt * 9), cx = cam.x + VW / cam.z / 2, cy = cam.y + VH / cam.z / 2, z = cam.z + (A.z - cam.z) * k, mx = VW / z / 2, my = VH / z / 2, tx = Math.max(mx, Math.min(GW - mx, A.x)), ty = topaY(A.y - my, z) + my, nx = cx + (tx - cx) * k, ny = cy + (ty - cy) * k; cam.z = z; cam.x = nx - mx; cam.y = ny - my; topa(); if (Math.hypot(tx - nx, ty - ny) < .02 && Math.abs(A.z - z) < .2) cam.a = null; }
   else if (Math.hypot(cam.vx, cam.vy) > .15 && !dedos.size) { cam.x += cam.vx * dt; cam.y += cam.vy * dt; const f = Math.exp(-dt * 5); cam.vx *= f; cam.vy *= f; topa(); }
 }
 const dedos = new Map(); let arrastre = null, corrio = false;
@@ -54,10 +57,11 @@ const keep = () => { if (playing && J.clear && !J.over) { saved = J.save(); stor
 let sayT = 0; const say = m => { $('say').textContent = m; $('say').className = 'on'; sayT = 2.6; };
 const names = w => w.map(([k, n]) => n === 1 ? ENEMIGOS[k].name : n + ' ' + ENEMIGOS[k].name).join(', ');
 const sv = p => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>', ALT = '<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>', ICO = { play: sv('<path d="M7 4l13 8-13 8z" fill="currentColor"/>'), pause: sv('<path d="M8 5v14M16 5v14" stroke-width="4"/>'), on: sv(ALT + '<path d="M17 9c1.5 2 1.5 4 0 6M20 6c3 4 3 8 0 12"/>'), off: sv(ALT + '<path d="M17 9l5 6M22 9l-5 6"/>'), menos: sv('<path d="M9 3H3v6M15 21h6v-6M3 3l7 7M21 21l-7-7"/>'), mas: sv('<path d="M4 10h6V4M20 14h-6v6M10 10L3 3M14 14l7 7"/>') };
+let sinSalir = false; // en pausa, "Volver al mapa" se cierra al tocar el mapa
 let lastUI = '';
 function ui() {
   const E = J.early(), falta = k => Math.ceil(Math.max(0, J.pcd[k] || 0) / (PODERES[k] || HEROE.golpe).wait * 40);
-  const key = [J.gold, J.lives, J.wave, J.clear, J.canCall, E, kind, poder, mando && (mando.x || 1), Math.ceil(J.heroe.hp / J.heroe.max * 20), Math.ceil(J.heroe.muerto || 0), J.heroe.nivel, falta('golpe'), falta('bellotas'), falta('zarza'), sel && sel.lv, sel && J.value(sel), sel && TS.indexOf(sel), spot && spot.x + ',' + spot.y, pick, speed, pause, mute, playing, cam.z < cam.cerca * .8, nuevos.length, tuto].join(); if (key === lastUI) return; lastUI = key;
+  const key = [J.gold, J.lives, J.wave, J.clear, J.canCall, E, kind, poder, mando && (mando.x || 1), Math.ceil(J.heroe.hp / J.heroe.max * 20), Math.ceil(J.heroe.muerto || 0), J.heroe.nivel, falta('golpe'), falta('bellotas'), falta('zarza'), sel && sel.lv, sel && J.value(sel), sel && TS.indexOf(sel), spot && spot.x + ',' + spot.y, pick, speed, pause, sinSalir, mute, playing, cam.z < cam.cerca * .8, nuevos.length, tuto].join(); if (key === lastUI) return; lastUI = key;
   $('gold').textContent = J.gold; $('gold').className = J.gold > 9999 ? 'largo' : ''; $('lives').textContent = J.lives; $('wave').textContent = J.wave + '/' + J.olas.length;
   for (const k in TORRES) { const b = $(k); b.ariaPressed = kind === k; b.classList.toggle('poor', J.gold < TORRES[k].lv[0].cost); }
   for (const k in PODERES) { const b = $(k); b.style.setProperty('--r', falta(k) / 40); b.ariaPressed = poder === k; b.disabled = !playing || falta(k) > 0; }
@@ -68,7 +72,7 @@ function ui() {
   $('nt').className = $('nt').textContent.length > 19 ? 'largo' : ''; $('ni').textContent = nx ? 'Vienen ' + names(nx) : 'Resiste hasta el final';
   const cal = $('calavera'); cal.hidden = !J.canCall || !playing; cal.style.setProperty('--p', J.wave ? E / 25 : 1); cal.lastElementChild.textContent = premio ? '+' + premio : '';
   $('aviso').hidden = !nuevos.length || !playing; if (nuevos.length) retrato($('aviso').firstElementChild, nuevos[0]);
-  $('salir').hidden = !(playing && pause && $('over').hidden); const lejos = cam.z < cam.cerca * .8; $('lupa').innerHTML = lejos ? ICO.mas : ICO.menos; $('lupa').ariaLabel = lejos ? 'Acercar' : 'Ver todo el mapa'; aro(); globo();
+  $('salir').hidden = !(playing && pause && !sinSalir && $('over').hidden); const lejos = cam.z < cam.cerca * .8; $('lupa').innerHTML = lejos ? ICO.mas : ICO.menos; $('lupa').ariaLabel = lejos ? 'Acercar' : 'Ver todo el mapa'; aro(); globo();
 }
 // ---- menú circular: el primer toque muestra qué hace, el segundo confirma
 let aroKey = '';
@@ -94,9 +98,10 @@ function aro() {
 }
 // los botones que van pegados al mapa siguen a la cámara; la calavera y el aviso del brote se quedan en el borde si su lugar no se ve
 const lugarAro = () => { const o = sel || spot; const m = sel ? 98 : 122; return [Math.max(m, Math.min(VW - m, px(o.x))), Math.max(m, Math.min(VH - m, py(o.y - (sel ? alto(sel) * .4 : 0))))]; };
+// la zona libre queda entre los contadores de arriba y los poderes de abajo
 function ponAro() { const o = sel || spot; if (!o) return; const a = px(o.x), b = py(o.y), [X, Y] = lugarAro(); if (a < -60 || b < -20 || a > VW + 60 || b > VH + 150) { cerrar(); return [X, Y]; } $('aro').style.left = X + 'px'; $('aro').style.top = Y + 'px'; return [X, Y]; }
 // si lo elegido queda pegado al borde, la cámara se corre lo justo para que el menú se vea completo
-function asoma() { const o = sel || spot; if (!o) return; const m = Math.min(160, VW * .2), a = px(o.x), b = py(o.y - (sel ? alto(sel) * .4 : 0)), dx = a < m ? a - m : a > VW - m ? a - VW + m : 0, q = sel ? 120 : Math.min(170, VH * .45), dy = b < q ? b - q : b > VH - q ? b - VH + q : 0; if (dx || dy) mira(cam.x + (VW / 2 + dx) / cam.z, cam.y + (VH / 2 + dy) / cam.z); }
+function asoma() { const o = sel || spot; if (!o) return; const m = Math.min(160, VW * .2), a = px(o.x), b = py(o.y - (sel ? alto(sel) * .4 : 0)), dx = a < m ? a - m : a > VW - m ? a - VW + m : 0, r = sel ? 98 : 122, qa = Math.min(r + 52, VH * .46), qb = Math.min(r + 68, VH * .5), dy = b < qa ? b - qa : b > VH - qb ? b - VH + qb : 0; if (dx || dy) mira(cam.x + (VW / 2 + dx) / cam.z, cam.y + (VH / 2 + dy) / cam.z); }
 function borde(e, x, y, m) { const a = px(x), b = py(y), X = Math.max(m, Math.min(VW - m, a)), Y = Math.max(Math.min(130, VH * .3), Math.min(VH - 130, b)), f = Math.hypot(a - X, b - Y) > 34; e.style.left = X + 'px'; e.style.top = Y + 'px'; e.classList.toggle('fuera', f); if (f) e.style.setProperty('--g', Math.atan2(b - Y, a - X) + 'rad'); return f; }
 let camAntes = '';
 function pega() {
@@ -170,7 +175,7 @@ function begin(s, k = mapaId) { cargaMapa(k); mar.a = null; mar.vx = 0; mar.x = 
 function finish(won) {
   playing = false; saved = null; store(null); cerrar(); if (won) $('stars').replaceChildren(...[0, 1, 2].map(i => { const s = document.createElement('i'); if (i < J.stars) s.className = 'y'; return s; }));
   let extra = ''; if (won) { const e = prog.est[mapaId] ||= [0, 0, 0], g = Math.max(0, J.stars - (e[J.diff] || 0)); if (g) { e[J.diff] = J.stars; guardaProg(); extra = g === 1 ? ' Ganaste una estrella para mejoras.' : ` Ganaste ${g} estrellas para mejoras.`; } }
-  show(won ? (mapaId === 'ciudad5' ? '¡Ganaste la aventura!' : mapaId.endsWith('5') ? '¡Ganaste el capítulo ' + (capDe(mapaId) + 1) + '!' : mapaId.startsWith('bosque') ? '¡Salvaste el bosque!' : '¡Salvaste el brote!') : 'Llegaron al brote', won ? `${mapaId === 'ciudad5' ? 'El agua vuelve a correr por el mundo. ' : ''}Te quedaron ${J.lives} de ${J.max} vidas y derrotaste a ${J.kills} enemigos.${extra}` : `Llegaste a la oleada ${J.wave} de ${J.olas.length}. Prueba mezclar torres y mejorarlas.`, won && siguiente(mapaId) ? [['Siguiente mapa', () => { const k = siguiente(mapaId); mapa(); abreMapa(k); }, 'main'], ...(extra ? [['Gastar estrellas', () => mapa('mejoras')]] : []), ['Volver al mapa', () => mapa()]] : [extra ? ['Gastar estrellas', () => mapa('mejoras'), 'main'] : ['Jugar otra vez', () => begin(), 'main'], ['Volver al mapa', () => mapa()]]);
+  show(won ? (mapaId === 'ciudad5' ? '¡Ganaste la aventura!' : mapaId.endsWith('5') ? '¡Ganaste el capítulo ' + (capDe(mapaId) + 1) + '!' : mapaId.startsWith('bosque') ? '¡Salvaste el bosque!' : '¡Salvaste la semilla!') : 'Se perdió la semilla', won ? `${mapaId === 'ciudad5' ? 'El agua vuelve a correr por el mundo. ' : ''}Te quedaron ${J.lives} de ${J.max} vidas y derrotaste a ${J.kills} enemigos.${extra}` : `Llegaste a la oleada ${J.wave} de ${J.olas.length}. Prueba mezclar torres y mejorarlas.`, won && siguiente(mapaId) ? [['Siguiente mapa', () => { const k = siguiente(mapaId); mapa(); abreMapa(k); }, 'main'], ...(extra ? [['Gastar estrellas', () => mapa('mejoras')]] : []), ['Volver al mapa', () => mapa()]] : [extra ? ['Gastar estrellas', () => mapa('mejoras'), 'main'] : ['Jugar otra vez', () => begin(), 'main'], ['Volver al mapa', () => mapa()]]);
 }
 const pickT = (x, y) => TS.filter(t => Math.abs(t.x - x) < .5 && y < t.y + .25 && y > t.y - alto(t) - .4).sort((a, b) => b.y - a.y)[0];
 function tap(x, y) {
@@ -194,12 +199,12 @@ const llamar = () => { if (playing && J.canCall) { const w = J.olas[J.wave]; J.c
 $('next').onclick = $('calavera').onclick = llamar; $('aviso').onclick = ficha; $('globo').lastElementChild.onclick = () => { finTuto(); ui(); };
 $('peligro').onclick = () => mira(END[0], END[1]);
 $('lupa').onclick = () => { if (cam.z < cam.cerca * .8) mira(cam.x + VW / cam.z / 2, cam.y + VH / cam.z / 2, cam.cerca); else mira(GW / 2, GH / 2, cam.min); };
-$('speed').onclick = () => { speed = speed % 3 + 1; ui(); }; $('pause').onclick = () => { pause = !pause; ui(); }; $('mute').onclick = () => { mute = !mute; ui(); };
+$('speed').onclick = () => { speed = speed % 3 + 1; ui(); }; $('pause').onclick = () => { pause = !pause; sinSalir = false; ui(); }; $('mute').onclick = () => { mute = !mute; ui(); };
 for (const k of ['mapa', 'mejoras', 'heroes', 'enciclopedia']) $('v_' + k).onclick = () => { vista = k; mundo(); };
 $('salir').onclick = () => mapa(); addEventListener('resize', () => { talla(); aroKey = lastUI = camAntes = ''; if (!$('portada').hidden) pintaPortada(); const m = $('mcuerpo'); if (!$('mundo').hidden && vista === 'mapa' && antesW !== m.clientWidth + 'x' + m.clientHeight) { const l = $('hoja') ? lugar : null; mundo(); if (l != null) { lugar = l; ficha2(); } } });
 // un toque corto elige, arrastrar mueve el mapa, dos dedos o la rueda acercan
 const medio = () => { const [a, b] = [...dedos.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(a[0] - b[0], a[1] - b[1]) || 1]; };
-cv.onpointerdown = e => { cv.setPointerCapture?.(e.pointerId); dedos.set(e.pointerId, enPantalla(e)); cam.a = null; cam.vx = cam.vy = 0; if (dedos.size === 1) arrastre = { p: enPantalla(e), m: false, t: performance.now() }; else if (dedos.size === 2) { arrastre.m = true; arrastre.d = medio(); } };
+cv.onpointerdown = e => { if (pause && !sinSalir) { sinSalir = true; ui(); } cv.setPointerCapture?.(e.pointerId); dedos.set(e.pointerId, enPantalla(e)); cam.a = null; cam.vx = cam.vy = 0; if (dedos.size === 1) arrastre = { p: enPantalla(e), m: false, t: performance.now() }; else if (dedos.size === 2) { arrastre.m = true; arrastre.d = medio(); } };
 cv.onpointermove = e => {
   const q = enPantalla(e), v = dedos.get(e.pointerId); if (e.pointerType === 'mouse' && !v && playing && !spot && !sel) { const [x, y] = pos(e); ghost = { x, y }; }
   if (!v || !arrastre) return; dedos.set(e.pointerId, q);
@@ -216,6 +221,8 @@ for (const k of ['gesturestart', 'gesturechange', 'dblclick']) document.addEvent
 cv.onkeydown = e => { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (m) { e.preventDefault(); const g = ghost || { x: cam.x + VW / cam.z / 2, y: cam.y + VH / cam.z / 2 }; let b = null, bs = 1e9; for (const [x, y] of D.sitios) { const a = (x - g.x) * m[0] + (y - g.y) * m[1], l = Math.abs((x - g.x) * m[1]) + Math.abs((y - g.y) * m[0]); if (a > .3 && a + l * 2 < bs) { bs = a + l * 2; b = { x, y }; } } if (b) { cerrar(); ghost = b; mira(b.x, b.y); } } else if (e.key === 'Enter' && ghost) { e.preventDefault(); tap(ghost.x, ghost.y); } };
 addEventListener('keydown', e => { if (!playing || e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return; const k = Object.keys(TORRES)['1234567'.indexOf(e.key)]; if (k && '1234567'.includes(e.key)) { $(k).click(); } else if (e.key === 'n') $('next').click(); else if (e.key === 'p') $('pause').click(); else if (e.key === 'q') $('bellotas').click(); else if (e.key === 'w') $('zarza').click(); else if (e.key === 'e') $('golpe').click(); else if (e.key === 'h') $('heroe').click(); else if (e.key === 'Escape' && $('over').hidden) { cerrar(); kind = poder = null; ui(); } });
 document.addEventListener('visibilitychange', () => { otraVez(); if (document.hidden && playing && !J.clear) { pause = true; ui(); } });
+// en pausa el juego no avanza, pero lo recién construido o mejorado termina de aparecer
+function asienta(dt) { let hay = false; for (const t of TS) { if (T - t.born < 1.5) { t.born -= dt; hay = true; } if (t.upT != null && T - t.upT < .7) { t.upT -= dt; hay = true; } } for (const f of fx) if (f.k === 'puff') { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; hay = true; } if (hay) { for (let i = fx.length; i--;) if (fx[i].k === 'puff' && fx[i].t >= fx[i].l) fx.splice(i, 1); dibujado = ''; } return hay; }
 function step(dt) { J.step(dt); if (sel && !J.TS.includes(sel)) cerrar(); sync(); const ev = J.ev.splice(0); for (const k of ev) { snd(k); if (k === 'clear') { say('¡Oleada superada! Ganaste ' + J.bonus() + ' monedas.'); keep(); } if (k === 'won' || k === 'lost') setTimeout(() => finish(k === 'won'), k === 'won' ? 2100 : 900); } }
 // El teléfono no debe calentarse: 30 cuadros por segundo con pelea, 20 en espera, 60 solo mientras se mueve el mapa,
 // y ninguno si no cambia nada (pausa, portada, islas quietas, fichas).
@@ -227,7 +234,7 @@ function loop(t) {
   const pelea = J.en.length || J.shots.length || J.fx.length || J.heroe.ruta.length || t - toque < 1500, max = camara || isla ? 60 : corre && !pelea ? 20 : 30, pide = f => { if (!window.__stop) requestAnimationFrame(f); };
   if (t - last < 1000 / max - 4) return pide(loop);
   const dt = Math.min(.1, (t - last) / 1000); last = t; let hizo = false;
-  if (corre) { const n = Math.ceil(dt / .034); for (let i = 0; i < n * speed; i++) step(dt / n); hizo = true; }
+  if (corre) { const n = Math.ceil(dt / .034); for (let i = 0; i < n * speed; i++) step(dt / n); hizo = true; } else if (enMapa && playing && pause && asienta(dt)) hizo = true;
   if (sayT > 0 && (sayT -= dt) <= 0) $('say').className = '';
   if (enMapa) {
     mueveCam(dt); if (playing) pega(); if ((uiT -= dt) < 0) { uiT = .1; ui(); }
