@@ -3,12 +3,13 @@ const $ = i => document.getElementById(i), cv = $('c'), c = cv.getContext('2d'),
 const TITULO = 'Defensa del bosque', CLAVE = 'torres-bosque-2';
 const img = s => { const i = new Image(); i.src = s; return i; };
 const D = DATA, GW = 26, GH = 13;
-const MAP = img('data:image/webp;base64,' + D.img), [CN, AR, HG, CR, OB] = IMGS.map(s => img('data:image/webp;base64,' + s));
+const MAP = img('data:image/webp;base64,' + D.img), [CN, AR, HG, CR, OB, HE, AB] = IMGS.map(s => img('data:image/webp;base64,' + s));
 const HOJA = Object.fromEntries(Object.entries(HOJAS).map(([k, h]) => [k, img('data:image/webp;base64,' + h.img)]));
 const MED = Object.fromEntries(Object.entries(MEDS).map(([k, s]) => [k, img('data:image/webp;base64,' + s)]));
+const UI = Object.fromEntries(Object.entries(UIS).map(([k, s]) => [k, img('data:image/webp;base64,' + s)]));
 const BODY = Object.fromEntries(Object.entries(TDIB).map(([k, v]) => [k, v.map(s => img('data:image/webp;base64,' + s))]));
 const ROADS = D.roads.map(smooth), RIV = smooth(D.river), END = D.roads[0].at(-1);
-let J = new Partida(D, GW, GH), T = 0, en = [], TS = [], shots = [], fx = [], ghost = null, sel = null, kind = null, spot = null, pick = null, poder = null, diff = 1, speed = 1, pause = false, playing = false, saved = null, mute = false;
+let J = new Partida(D, GW, GH), T = 0, en = [], TS = [], shots = [], fx = [], ghost = null, sel = null, kind = null, spot = null, pick = null, poder = null, mando = null, diff = 1, speed = 1, pause = false, playing = false, saved = null, mute = false;
 const sync = () => { T = J.T; en = J.en; TS = J.TS; shots = J.shots; fx = J.fx; };
 // ---- pantalla: siempre horizontal. Con el teléfono parado, todo el juego se gira un cuarto de vuelta.
 let VW = 800, VH = 400, girado = false;
@@ -33,7 +34,7 @@ let AC = null; const lastS = {};
 function snd(k) {
   if (mute || !AC) return; const t = AC.currentTime; if (t - (lastS[k] || -9) < .07) return; lastS[k] = t;
   const tone = (f, g, d, v, type = 'sine', w = 0) => { const o = AC.createOscillator(), a = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t + w); o.frequency.exponentialRampToValueAtTime(Math.max(20, g), t + w + d); a.gain.setValueAtTime(v, t + w); a.gain.exponentialRampToValueAtTime(.0008, t + w + d); o.connect(a).connect(AC.destination); o.start(t + w); o.stop(t + w + d); };
-  const S = { arrow: () => tone(900, 320, .07, .035, 'triangle'), cannon: () => tone(170, 55, .2, .13), splat: () => tone(320, 90, .13, .06, 'triangle'), spore: () => tone(240, 480, .35, .04), beam: () => tone(620, 1250, .5, .03), pop: () => tone(520, 180, .1, .045, 'triangle'),
+  const S = { arrow: () => tone(900, 320, .07, .035, 'triangle'), espada: () => tone(1500, 700, .05, .02, 'square'), hielo: () => tone(1300, 2100, .16, .03), golpe: () => tone(120, 40, .3, .14), caeu: () => tone(300, 110, .25, .05, 'triangle'), cannon: () => tone(170, 55, .2, .13), splat: () => tone(320, 90, .13, .06, 'triangle'), spore: () => tone(240, 480, .35, .04), beam: () => tone(620, 1250, .5, .03), pop: () => tone(520, 180, .1, .045, 'triangle'),
     build: () => { tone(260, 190, .1, .1, 'triangle'); tone(390, 390, .1, .06, 'sine', .07); }, up: () => [523, 659, 784].forEach((f, i) => tone(f, f, .14, .07, 'triangle', i * .07)), sell: () => tone(500, 260, .15, .07, 'triangle'),
     bellotas: () => [700, 560, 420].forEach((f, i) => tone(f, f * .4, .16, .05, 'triangle', i * .09)), zarza: () => tone(180, 420, .4, .06, 'triangle'), wave: () => [196, 262].forEach((f, i) => tone(f, f, .28, .08, 'sawtooth', i * .16)), clear: () => [523, 784].forEach((f, i) => tone(f, f, .2, .06, 'triangle', i * .1)), leak: () => tone(200, 70, .35, .15, 'sawtooth'), boss: () => tone(160, 40, .8, .18, 'sawtooth'),
     won: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .32, .09, 'triangle', i * .14)), lost: () => [330, 262, 196].forEach((f, i) => tone(f, f * .9, .4, .1, 'triangle', i * .22)) };
@@ -49,15 +50,16 @@ const names = w => w.map(([k, n]) => n === 1 ? ENEMIGOS[k].name : n + ' ' + ENEM
 const sv = p => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>', ALT = '<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>', ICO = { play: sv('<path d="M7 4l13 8-13 8z" fill="currentColor"/>'), pause: sv('<path d="M8 5v14M16 5v14" stroke-width="4"/>'), on: sv(ALT + '<path d="M17 9c1.5 2 1.5 4 0 6M20 6c3 4 3 8 0 12"/>'), off: sv(ALT + '<path d="M17 9l5 6M22 9l-5 6"/>'), menos: sv('<path d="M9 3H3v6M15 21h6v-6M3 3l7 7M21 21l-7-7"/>'), mas: sv('<path d="M4 10h6V4M20 14h-6v6M10 10L3 3M14 14l7 7"/>') };
 let lastUI = '';
 function ui() {
-  const E = J.early(), falta = k => Math.ceil(Math.max(0, J.pcd[k] || 0) / PODERES[k].wait * 40);
-  const key = [J.gold, J.lives, J.wave, J.clear, J.canCall, E, kind, poder, falta('bellotas'), falta('zarza'), sel && sel.lv, sel && J.value(sel), sel && TS.indexOf(sel), spot && spot.x + ',' + spot.y, pick, speed, pause, mute, playing, cam.z < cam.cerca * .8, nuevos.length, tuto].join(); if (key === lastUI) return; lastUI = key;
-  $('gold').textContent = J.gold; $('lives').textContent = J.lives; $('wave').textContent = J.wave + '/' + OLEADAS.length;
+  const E = J.early(), falta = k => Math.ceil(Math.max(0, J.pcd[k] || 0) / (PODERES[k] || HEROE.golpe).wait * 40);
+  const key = [J.gold, J.lives, J.wave, J.clear, J.canCall, E, kind, poder, mando && (mando.x || 1), Math.ceil(J.heroe.hp / J.heroe.max * 20), Math.ceil(J.heroe.muerto || 0), J.heroe.nivel, falta('golpe'), falta('bellotas'), falta('zarza'), sel && sel.lv, sel && J.value(sel), sel && TS.indexOf(sel), spot && spot.x + ',' + spot.y, pick, speed, pause, mute, playing, cam.z < cam.cerca * .8, nuevos.length, tuto].join(); if (key === lastUI) return; lastUI = key;
+  $('gold').textContent = J.gold; $('gold').className = J.gold > 9999 ? 'largo' : ''; $('lives').textContent = J.lives; $('wave').textContent = J.wave + '/' + OLEADAS.length;
   for (const k in TORRES) { const b = $(k); b.ariaPressed = kind === k; b.classList.toggle('poor', J.gold < TORRES[k].lv[0].cost); }
   for (const k in PODERES) { const b = $(k); b.style.setProperty('--r', falta(k) / 40); b.ariaPressed = poder === k; b.disabled = !playing || falta(k) > 0; }
+  { const h = J.heroe, m = h.hp <= 0, b = $('heroe'), g = $('golpe'); b.disabled = !playing || m; b.ariaPressed = mando === 'heroe'; b.style.setProperty('--r', m ? h.muerto / HEROE.vuelve : 0); b.style.setProperty('--v', Math.max(0, h.hp / h.max)); b.lastElementChild.textContent = h.nivel; g.disabled = !playing || m || falta('golpe') > 0; g.style.setProperty('--r', m ? 1 : falta('golpe') / 40); }
   $('speed').textContent = 'x' + speed; $('speed').ariaLabel = 'Velocidad ' + speed; $('pause').ariaLabel = pause ? 'Seguir' : 'Pausar'; $('pause').innerHTML = pause ? ICO.play : ICO.pause; $('mute').ariaLabel = mute ? 'Activar sonido' : 'Silenciar'; $('mute').innerHTML = mute ? ICO.off : ICO.on;
   const nx = OLEADAS[J.wave], b = $('next'), premio = E + (J.clear ? 0 : J.bonus()); b.disabled = !J.canCall || !playing;
-  $('nt').textContent = J.canCall ? (J.clear ? 'Empezar oleada ' + (J.wave + 1) : 'Adelantar oleada') + (premio ? ', +' + premio : '') : J.wave === OLEADAS.length ? 'Última oleada' : 'Oleada ' + J.wave + ' en camino';
-  $('ni').textContent = nx ? 'Vienen ' + names(nx) : 'Resiste hasta el final';
+  $('nt').textContent = J.canCall ? (J.clear ? 'Empezar oleada ' + (J.wave + 1) : 'Adelantar') + (premio ? ', +' + premio : '') : J.wave === OLEADAS.length ? 'Última oleada' : 'Oleada ' + J.wave + ' en camino';
+  $('nt').className = $('nt').textContent.length > 19 ? 'largo' : ''; $('ni').textContent = nx ? 'Vienen ' + names(nx) : 'Resiste hasta el final';
   const cal = $('calavera'); cal.hidden = !J.canCall || !playing; cal.style.setProperty('--p', J.wave ? E / 25 : 1); cal.lastElementChild.textContent = premio ? '+' + premio : '';
   $('aviso').hidden = !nuevos.length || !playing; if (nuevos.length) retrato($('aviso').firstElementChild, nuevos[0]);
   $('salir').hidden = !(playing && pause && $('over').hidden); const lejos = cam.z < cam.cerca * .8; $('lupa').innerHTML = lejos ? ICO.mas : ICO.menos; $('lupa').ariaLabel = lejos ? 'Acercar' : 'Ver todo el mapa'; aro(); globo();
@@ -67,15 +69,17 @@ let aroKey = '';
 function aro() {
   const box = $('aro'), tip = $('tip'), on = playing && (sel || spot);
   const key = on ? [sel ? TS.indexOf(sel) + '/' + sel.lv + '/' + J.value(sel) : 's' + spot.x + ',' + spot.y, pick, J.gold].join() : ''; if (key === aroKey) return; const nuevo = key.split(',')[0] !== aroKey.split(',')[0]; aroKey = key;
-  box.hidden = !on; tip.hidden = true; if (!on) return;
+  $('app').classList.toggle('menu', !!on); box.hidden = !on; tip.hidden = true; if (!on) return;
   const Y = ponAro()[1];
   if (nuevo) { box.style.animation = 'none'; box.offsetWidth; box.style.animation = ''; }
   const its = [];
   if (sel) { const Q = TORRES[sel.k], o = J.options(sel);
     o.forEach((to, i) => { const N = Q.lv[to]; its.push({ id: 'up' + i, v: to, x: o.length === 1 ? 0 : i ? 52 : -52, y: o.length === 1 ? -64 : -46, ic: to < 3 ? sv('<path d="M12 21V5M5 11l7-7 7 7" stroke="#a6ea6f" stroke-width="4"/>') : '<img alt="" src="' + MED[sel.k + to].src + '">', med: to > 2, n: N.cost, poor: J.gold < N.cost, t: N.name || Q.name + ' nivel ' + (to + 1), d: (q => q ? q[0].toUpperCase() + q.slice(1) + '. ' : '')(to === 2 ? Q.n3 : N.info) + sube(sel, to) }); });
     its.push({ id: 'sell', v: 'sell', x: 0, y: 64, ic: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#c98a1e"/><circle cx="11" cy="11" r="8.5" fill="#ffd04d"/></svg>', n: '+' + J.value(sel), t: sel.fresh ? 'Deshacer' : 'Vender', d: sel.fresh ? 'Te devuelve todas las monedas.' : 'Te devuelve ' + J.value(sel) + ' monedas.' });
+    if (sel.k === 'cuartel') its.push({ id: 'reunion', v: 'reunion', x: 66, y: 34, ic: sv('<path d="M6 22V3l12 4.500L6 12" fill="#6fd0ff" stroke-width="2"/>'), n: 'Mover', t: 'Mover soldados', d: 'Elige en qué parte del camino se paran.' });
     if (pick == null) { const L = J.st(sel); tip.innerHTML = '<b></b><span></span>'; tip.firstChild.textContent = Q.name + (L.name ? ': ' + L.name : ', nivel ' + (sel.lv + 1)); tip.lastChild.textContent = o.length ? 'Toca una opción para ver qué hace.' : 'Ya está en su mejora máxima.'; tip.hidden = false; }
-  } else Object.keys(TORRES).forEach((k, i) => { const Q = TORRES[k], n = Q.lv[0].cost; its.push({ id: 'c_' + k, v: k, x: i % 2 ? 50 : -50, y: i < 2 ? -46 : 46, ic: '<img alt="" src="' + $(k).firstElementChild.src + '">', n, poor: J.gold < n, t: Q.name, d: Q.info }); });
+  } else Object.keys(TORRES).forEach((k, i) => { const Q = TORRES[k], n = Q.lv[0].cost; its.push({ id: 'c_' + k, v: k, x: Math.round(Math.sin(i * .8976) * 86), y: Math.round(-Math.cos(i * .8976) * 86), ic: '<img alt="" src="' + $(k).firstElementChild.src + '">', n, poor: J.gold < n, t: Q.name, d: Q.info }); });
+  box.classList.toggle('siete', !sel);
   const foco = box.contains(document.activeElement) && document.activeElement.id;
   box.replaceChildren(...its.map(q => { const b = document.createElement('button'), ya = pick === q.v; b.id = q.id; b.style.left = q.x + 'px'; b.style.top = q.y + 'px'; b.innerHTML = (q.med ? q.ic + (ya && !q.poor ? '<i>' + sv('<path d="M4 13l5 6L20 5" stroke-width="5"/>') + '</i>' : '') : ya && !q.poor ? sv('<path d="M4 13l5 6L20 5" stroke-width="4"/>') : q.ic) + '<span class="cost">' + q.n + '</span>'; b.className = (q.med ? 'med ' : '') + (q.poor ? 'poor ' : '') + (ya && !q.poor ? 'si' : ''); b.ariaLabel = q.t + ', ' + q.n + '. ' + q.d + (ya ? ' Toca otra vez para confirmar.' : ''); b.onclick = () => elegir(q.v); return b; }));
   if (foco) $(foco)?.focus({ preventScroll: true });
@@ -83,10 +87,10 @@ function aro() {
   tip.className = Y > VH * .5 ? '' : 'aba'; if (Y > VH * .5) { tip.style.top = '10px'; tip.style.bottom = 'auto'; } else { tip.style.bottom = '10px'; tip.style.top = 'auto'; }
 }
 // los botones que van pegados al mapa siguen a la cámara; la calavera y el aviso del brote se quedan en el borde si su lugar no se ve
-const lugarAro = () => { const o = sel || spot; return [Math.max(96, Math.min(VW - 96, px(o.x))), Math.max(98, Math.min(VH - 100, py(o.y - (sel ? alto(sel) * .4 : 0))))]; };
+const lugarAro = () => { const o = sel || spot; const m = sel ? 98 : 122; return [Math.max(m, Math.min(VW - m, px(o.x))), Math.max(m, Math.min(VH - m, py(o.y - (sel ? alto(sel) * .4 : 0))))]; };
 function ponAro() { const o = sel || spot; if (!o) return; const a = px(o.x), b = py(o.y), [X, Y] = lugarAro(); if (a < -60 || b < -20 || a > VW + 60 || b > VH + 150) { cerrar(); return [X, Y]; } $('aro').style.left = X + 'px'; $('aro').style.top = Y + 'px'; return [X, Y]; }
 // si lo elegido queda pegado al borde, la cámara se corre lo justo para que el menú se vea completo
-function asoma() { const o = sel || spot; if (!o) return; const m = Math.min(150, VW * .2), a = px(o.x), b = py(o.y - (sel ? alto(sel) * .4 : 0)), dx = a < m ? a - m : a > VW - m ? a - VW + m : 0, dy = b < 120 ? b - 120 : b > VH - 110 ? b - VH + 110 : 0; if (dx || dy) mira(cam.x + (VW / 2 + dx) / cam.z, cam.y + (VH / 2 + dy) / cam.z); }
+function asoma() { const o = sel || spot; if (!o) return; const m = Math.min(160, VW * .2), a = px(o.x), b = py(o.y - (sel ? alto(sel) * .4 : 0)), dx = a < m ? a - m : a > VW - m ? a - VW + m : 0, q = sel ? 120 : Math.min(170, VH * .45), dy = b < q ? b - q : b > VH - q ? b - VH + q : 0; if (dx || dy) mira(cam.x + (VW / 2 + dx) / cam.z, cam.y + (VH / 2 + dy) / cam.z); }
 function borde(e, x, y, m) { const a = px(x), b = py(y), X = Math.max(m, Math.min(VW - m, a)), Y = Math.max(Math.min(130, VH * .3), Math.min(VH - 130, b)), f = Math.hypot(a - X, b - Y) > 34; e.style.left = X + 'px'; e.style.top = Y + 'px'; e.classList.toggle('fuera', f); if (f) e.style.setProperty('--g', Math.atan2(b - Y, a - X) + 'rad'); return f; }
 let camAntes = '';
 function pega() {
@@ -94,8 +98,9 @@ function pega() {
   const k = [cam.x.toFixed(3), cam.y.toFixed(3), cam.z.toFixed(2), VW, VH].join(); if (k === camAntes) return; camAntes = k; borde($('calavera'), CAL[0], CAL[1], 40); if (sel || spot) { ponAro(); if (!sel && !spot) ui(); } if (tuto >= 0) globo();
 }
 // cuánto mejora de verdad, con las mejoras de estrellas incluidas
-function sube(t, to) { const a = J.st(t), b = J.tab[t.k][to], p = (x, y) => Math.round((y / x - 1) * 100), d = p(a.dmg, b.dmg), l = p(a.range, b.range); return [d > 0 && 'Daño +' + d + '%', l > 0 && 'Alcance +' + l + '%'].filter(Boolean).join(', ') + '.'; }
+function sube(t, to) { const a = J.st(t), b = J.tab[t.k][to], p = (x, y) => Math.round((y / x - 1) * 100), d = p(a.dmg, b.dmg), l = p(a.range, b.range), v = a.vida ? p(a.vida, b.vida) : 0; return [v > 0 && 'Vida +' + v + '%', d > 0 && 'Daño +' + d + '%', l > 0 && 'Alcance +' + l + '%'].filter(Boolean).join(', ') + '.'; }
 function elegir(v) {
+  if (v === 'reunion') { const t = sel; cerrar(); mando = t; say('Toca el camino cerca del cuartel.'); ui(); return; }
   if (pick !== v) { pick = v; ui(); return; }
   if (v === 'sell') { J.sell(sel); cerrar(); keep(); }
   else if (sel) { const N = TORRES[sel.k].lv[v]; if (J.upgrade(sel, v)) { pick = null; keep(); } else say('Te faltan ' + (N.cost - J.gold) + ' monedas.'); }
@@ -103,7 +108,7 @@ function elegir(v) {
   else { J.build(v, spot.x, spot.y); cerrar(); keep(); }
   sync(); ui();
 }
-const cerrar = () => { sel = spot = pick = null; };
+const cerrar = () => { sel = spot = pick = mando = null; };
 // ---- enemigos nuevos: aviso en la esquina, ficha al tocarlo
 const CLAVE2 = 'torres-vistos', lee = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } }, guarda = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 let vistos = lee(CLAVE2), nuevos = [];
@@ -124,14 +129,15 @@ const finTuto = () => { tuto = -1; guarda(CLAVE3, [1]); $('globo').hidden = true
 function buenSitio() { const P = []; for (const l of [0, 1]) for (let d = 1; d < 14; d += .3) P.push(J.at({ lane: l, d })); let b = null, bs = -1; for (const [x, y] of D.sitios) { if (x > VW / cam.cerca - 1.5) continue; const n = P.filter(p => Math.hypot(p.x - x, p.y - y) < 2.7).length; if (n > bs) { bs = n; b = { x, y }; } } return b || { x: D.sitios[0][0], y: D.sitios[0][1] }; }
 function globo() {
   const g = $('globo'); if (tuto < 0 || !playing || !$('over').hidden) { g.hidden = true; return; }
-  if (tuto === 0 && TS.length) tuto = 1; if (tuto === 1 && J.wave) tuto = 2; if (tuto === 3 && (TS.some(t => t.lv) || J.wave > 2)) tuto = 4; if (tuto === 4 && (Object.keys(J.pcd).length || J.wave > 3)) return finTuto();
+  if (tuto === 0 && TS.length) tuto = 1; if (tuto === 1 && J.wave) tuto = 2; if (tuto === 3 && (TS.some(t => t.lv) || J.wave > 2)) tuto = 4; if (tuto === 4 && (Object.keys(J.pcd).length || J.wave > 3)) tuto = 5; if (tuto === 5 && (J.movio || J.wave > 4)) return finTuto();
   if (tuto === 2 && J.clear) tuto = 3;
   let t = '', x = 0, y = 0, sube = 12;
   if (tuto === 0) { tutoP ||= buenSitio(); x = px(tutoP.x); y = py(tutoP.y - .95); t = 'Toca un punto con banderín para poner tu primera torre'; if (spot) { [x, y] = lugarAro(); y -= 82; t = 'Elige una torre y tócala otra vez para confirmar'; } if (sel || pick) t = ''; }
   else if (tuto === 1) { x = parseFloat($('calavera').style.left); y = parseFloat($('calavera').style.top) + 46; t = 'Toca la calavera y empieza la oleada'; }
   else if (tuto === 2 && !corrio && !sel && !spot) { x = VW - 135; y = VH - 6; t = 'Arrastra el mapa para ver el resto del camino'; }
   else if (tuto === 3 && TS[0] && !sel && J.gold >= TORRES[TS[0].k].lv[1].cost) { x = px(TS[0].x); y = py(TS[0].y - alto(TS[0]) - .3); t = 'Toca tu torre para mejorarla'; if (x < 0 || x > VW) t = ''; }
-  else if (tuto === 4 && !J.clear) { x = 80; y = VH - 84; t = 'Usa un poder: tócalo aquí abajo y después toca el camino'; }
+  else if (tuto === 4 && !J.clear) { x = 190; y = VH - 84; t = 'Usa un poder: tócalo aquí abajo y después toca el camino'; }
+  else if (tuto === 5 && !sel && !spot) { x = 45; y = VH - 84; t = mando ? 'Ahora toca el camino' : 'Este es tu héroe: tócalo para moverlo'; }
   g.hidden = !t; if (!t) return; g.firstElementChild.textContent = t; g.lastElementChild.hidden = false;
   const w = g.offsetWidth, h = g.offsetHeight, abajo = tuto === 1 || y - h - 16 < 0, l = Math.max(6, Math.min(VW - w - 6, x - w / 2)); g.className = tuto === 2 ? '' : abajo ? 'ab' : 'ar'; g.style.left = l + 'px'; g.style.top = (abajo ? Math.min(VH - h - 6, y + 14) : y - h - 12) + 'px'; g.style.setProperty('--x', Math.max(16, Math.min(w - 16, x - l)) + 'px');
 }
@@ -147,6 +153,8 @@ const pickT = (x, y) => TS.filter(t => Math.abs(t.x - x) < .5 && y < t.y + .25 &
 function tap(x, y) {
   if (!playing) return;
   if (poder) { const k = poder; poder = null; ghost = null; J.power(k, x, y); sync(); ui(); return; }
+  if (mando) { const m = mando; if (m === 'heroe') { if (J.mueve(x, y)) mando = null; else say('El héroe camina por el sendero. Toca el camino.'); } else if (J.reune(m, x, y)) { mando = null; keep(); } else say('Toca el camino, dentro del círculo.'); if (!mando && J.clear) keep(); sync(); ui(); return; }
+  const H = J.heroe; if (H.hp > 0 && !kind && Math.abs(H.x - x) < .4 && y < H.y + .2 && y > H.y - 1.1 && !(sel || spot)) { mando = 'heroe'; say('Toca el camino para moverlo.'); ui(); return; }
   const s = J.sitio(x, y), t = s && J.torre(s) || (s ? null : pickT(x, y));
   if (t) { const mismo = t === sel; cerrar(); if (!mismo) { sel = t; asoma(); } }
   else if (s && kind) { if (J.gold < TORRES[kind].lv[0].cost) say('Te faltan ' + (TORRES[kind].lv[0].cost - J.gold) + ' monedas.'); else { J.build(kind, x, y); keep(); } }
@@ -155,7 +163,8 @@ function tap(x, y) {
   else if (kind) say('Las torres van en los puntos con banderín.');
   sync(); ui();
 }
-// con las teclas 1 a 4 se ponen varias torres seguidas; la misma tecla la suelta
+$('heroe').onclick = () => { const v = mando === 'heroe'; cerrar(); kind = poder = null; if (!v) { mando = 'heroe'; const h = J.heroe, a = px(h.x), b = py(h.y); if (a < 40 || a > VW - 40 || b < 60 || b > VH - 40) mira(h.x, h.y); say('Toca el camino para mover a tu héroe.'); } ui(); }; $('golpe').onclick = () => { if (!J.golpe()) return; sync(); ui(); };
+// con las teclas 1 a 7 se ponen varias torres seguidas; la misma tecla la suelta
 for (const k in TORRES) $(k).onclick = () => { if (!playing) return; cerrar(); poder = null; kind = kind === k ? null : k; if (kind) say(TORRES[k].info); ui(); };
 for (const k in PODERES) $(k).onclick = () => { cerrar(); kind = null; poder = poder === k ? null : k; if (poder) say(PODERES[k].info); ui(); };
 const llamar = () => { if (playing && J.canCall) { const w = OLEADAS[J.wave]; J.call(); pause = false; for (const [k] of w) if (!vistos.includes(k)) { nuevos.push(k); vistos.push(k); } guarda(CLAVE2, vistos); if (J.wave === OLEADAS.length) cartel('¡Última oleada!'); sync(); ui(); } };
@@ -163,7 +172,7 @@ $('next').onclick = $('calavera').onclick = llamar; $('aviso').onclick = ficha; 
 const CAL = (() => { for (let d = .1; ; d += .1) { const p = J.at({ lane: 0, d }); if (p.x >= .8 && p.y >= .6 || d > 5) return [p.x, p.y]; } })(); $('peligro').onclick = () => mira(END[0], END[1]);
 $('lupa').onclick = () => { if (cam.z < cam.cerca * .8) mira(cam.x + VW / cam.z / 2, cam.y + VH / cam.z / 2, cam.cerca); else mira(GW / 2, GH / 2, cam.min); };
 $('speed').onclick = () => { speed = speed % 3 + 1; ui(); }; $('pause').onclick = () => { pause = !pause; ui(); }; $('mute').onclick = () => { mute = !mute; ui(); };
-for (const k of ['mapa', 'mejoras', 'enciclopedia']) $('v_' + k).onclick = () => { vista = k; mundo(); };
+for (const k of ['mapa', 'mejoras', 'heroes', 'enciclopedia']) $('v_' + k).onclick = () => { vista = k; mundo(); };
 $('salir').onclick = () => mapa(); addEventListener('resize', () => { talla(); aroKey = lastUI = camAntes = ''; const m = $('mcuerpo'); if (!$('mundo').hidden && vista === 'mapa' && antesW !== m.clientWidth + 'x' + m.clientHeight) { const l = $('hoja') ? lugar : null; mundo(); if (l != null) { lugar = l; ficha2(); } } });
 // un toque corto elige, arrastrar mueve el mapa, dos dedos o la rueda acercan
 const medio = () => { const [a, b] = [...dedos.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(a[0] - b[0], a[1] - b[1]) || 1]; };
@@ -182,7 +191,7 @@ cv.addEventListener('wheel', e => { e.preventDefault(); cam.a = null; const [a, 
 for (const k of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(k, e => e.preventDefault());
 // teclado: las flechas saltan al punto más cercano en esa dirección y Enter lo abre
 cv.onkeydown = e => { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (m) { e.preventDefault(); const g = ghost || { x: cam.x + VW / cam.z / 2, y: cam.y + VH / cam.z / 2 }; let b = null, bs = 1e9; for (const [x, y] of D.sitios) { const a = (x - g.x) * m[0] + (y - g.y) * m[1], l = Math.abs((x - g.x) * m[1]) + Math.abs((y - g.y) * m[0]); if (a > .3 && a + l * 2 < bs) { bs = a + l * 2; b = { x, y }; } } if (b) { cerrar(); ghost = b; mira(b.x, b.y); } } else if (e.key === 'Enter' && ghost) { e.preventDefault(); tap(ghost.x, ghost.y); } };
-addEventListener('keydown', e => { if (!playing || e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return; const k = Object.keys(TORRES)['1234'.indexOf(e.key)]; if (k && '1234'.includes(e.key)) { $(k).click(); } else if (e.key === 'n') $('next').click(); else if (e.key === 'p') $('pause').click(); else if (e.key === 'q') $('bellotas').click(); else if (e.key === 'w') $('zarza').click(); else if (e.key === 'Escape' && $('over').hidden) { cerrar(); kind = poder = null; ui(); } });
+addEventListener('keydown', e => { if (!playing || e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return; const k = Object.keys(TORRES)['1234567'.indexOf(e.key)]; if (k && '1234567'.includes(e.key)) { $(k).click(); } else if (e.key === 'n') $('next').click(); else if (e.key === 'p') $('pause').click(); else if (e.key === 'q') $('bellotas').click(); else if (e.key === 'w') $('zarza').click(); else if (e.key === 'e') $('golpe').click(); else if (e.key === 'h') $('heroe').click(); else if (e.key === 'Escape' && $('over').hidden) { cerrar(); kind = poder = null; ui(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !J.clear) { pause = true; ui(); } });
 function step(dt) { J.step(dt); if (sel && !J.TS.includes(sel)) cerrar(); sync(); const ev = J.ev.splice(0); for (const k of ev) { snd(k); if (k === 'clear') { say('¡Oleada superada! Ganaste ' + J.bonus() + ' monedas.'); keep(); } if (k === 'won' || k === 'lost') setTimeout(() => finish(k === 'won'), k === 'won' ? 2100 : 900); } }
 let last = 0, uiT = 0;
@@ -194,5 +203,5 @@ function loop(t) {
 }
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ v: 2, saved, diff }));
 const start = d => { talla(); saved = d?.v === 2 && d.saved || load(); try { localStorage.removeItem('torres-bosque-1'); } catch { } if (d?.diff != null) diff = d.diff; mapa(); };
-window.__t = { ENEMIGOS, HOJAS, get J() { return J; }, step, draw, tap, begin, mapa, prog, mundo, GW, GH, cam, D, pant: (x, y) => { const a = px(x), b = py(y); return girado ? [VH - b, a] : [a, b]; }, talla, set sel(t) { cerrar(); sel = t; ui(); }, get tuto() { return tuto; } };
-Promise.all([MAP, ...Object.values(BODY).flat(), ...Object.values(MED), CN, AR, HG, CR, OB, ...Object.values(HOJA)].map(i => i.decode()).concat(document.fonts?.load('20px Lilita').catch(() => 0))).then(() => { hot?.ready ? hot.ready(start) : start(); requestAnimationFrame(t => { last = t; loop(t); }); });
+window.__t = { ENEMIGOS, HOJAS, get J() { return J; }, step, draw, tap, begin, mapa, prog, mundo, GW, GH, cam, D, pant: (x, y) => { const a = px(x), b = py(y); return girado ? [VH - b, a] : [a, b]; }, talla, set sel(t) { cerrar(); sel = t; ui(); }, get mando() { return mando; }, get tuto() { return tuto; } };
+Promise.all([MAP, ...Object.values(BODY).flat(), ...Object.values(MED), ...Object.values(UI), CN, AR, HG, CR, OB, HE, AB, ...Object.values(HOJA)].map(i => i.decode()).concat(document.fonts?.load('20px Lilita').catch(() => 0))).then(() => { hot?.ready ? hot.ready(start) : start(); { const q = $('heroe').firstElementChild.getContext('2d'), i = UI.heroe, z = i.width * .62; q.drawImage(i, i.width * .2, 0, z, z, 4, 8, 112, 112); } requestAnimationFrame(t => { last = t; loop(t); }); });
