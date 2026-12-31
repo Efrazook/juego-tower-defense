@@ -1,5 +1,5 @@
 // Interfaz: botones, toques, sonido, guardado y bucle principal.
-const $ = i => document.getElementById(i), cv = $('c'), c = cv.getContext('2d'), raw = false;
+const $ = i => document.getElementById(i), cv = $('c'), raw = false; let c = cv.getContext('2d');
 const TITULO = 'Defensa del bosque', CLAVE = 'torres-bosque-2';
 const img = s => { const i = new Image(); i.src = s; return i; };
 const GW = 26, GH = 13, FONDO = {}, fondoDe = k => FONDO[k] ||= img('data:image/webp;base64,' + DATA[k].img);
@@ -195,16 +195,28 @@ for (const k of ['gesturestart', 'gesturechange', 'dblclick']) document.addEvent
 // teclado: las flechas saltan al punto más cercano en esa dirección y Enter lo abre
 cv.onkeydown = e => { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (m) { e.preventDefault(); const g = ghost || { x: cam.x + VW / cam.z / 2, y: cam.y + VH / cam.z / 2 }; let b = null, bs = 1e9; for (const [x, y] of D.sitios) { const a = (x - g.x) * m[0] + (y - g.y) * m[1], l = Math.abs((x - g.x) * m[1]) + Math.abs((y - g.y) * m[0]); if (a > .3 && a + l * 2 < bs) { bs = a + l * 2; b = { x, y }; } } if (b) { cerrar(); ghost = b; mira(b.x, b.y); } } else if (e.key === 'Enter' && ghost) { e.preventDefault(); tap(ghost.x, ghost.y); } };
 addEventListener('keydown', e => { if (!playing || e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return; const k = Object.keys(TORRES)['1234567'.indexOf(e.key)]; if (k && '1234567'.includes(e.key)) { $(k).click(); } else if (e.key === 'n') $('next').click(); else if (e.key === 'p') $('pause').click(); else if (e.key === 'q') $('bellotas').click(); else if (e.key === 'w') $('zarza').click(); else if (e.key === 'e') $('golpe').click(); else if (e.key === 'h') $('heroe').click(); else if (e.key === 'Escape' && $('over').hidden) { cerrar(); kind = poder = null; ui(); } });
-document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !J.clear) { pause = true; ui(); } });
+document.addEventListener('visibilitychange', () => { otraVez(); if (document.hidden && playing && !J.clear) { pause = true; ui(); } });
 function step(dt) { J.step(dt); if (sel && !J.TS.includes(sel)) cerrar(); sync(); const ev = J.ev.splice(0); for (const k of ev) { snd(k); if (k === 'clear') { say('¡Oleada superada! Ganaste ' + J.bonus() + ' monedas.'); keep(); } if (k === 'won' || k === 'lost') setTimeout(() => finish(k === 'won'), k === 'won' ? 2100 : 900); } }
-let last = 0, uiT = 0;
+// El teléfono no debe calentarse: 30 cuadros por segundo con pelea, 20 en espera, 60 solo mientras se mueve el mapa,
+// y ninguno si no cambia nada (pausa, portada, islas quietas, fichas).
+let last = 0, uiT = 0, dibujado = '', toque = 0;
+const otraVez = () => { dibujado = ''; mar.px = null; };
+addEventListener('pointerdown', () => { toque = performance.now(); }, true);
 function loop(t) {
-  const dt = Math.min(.05, (t - last) / 1000); if (t - last < 200) ms += (t - last - ms) * .02; if (ms > 30) light = false; last = t;
-  if (!pause) for (let i = 0; i < (playing ? speed : 1); i++) step(dt);
+  const enMapa = $('mundo').hidden, corre = playing && !pause, camara = cam.a || dedos.size || Math.hypot(cam.vx, cam.vy) > .15, isla = !enMapa && vista === 'mapa' && (mar.a || mar.dedo || Math.hypot(mar.vx, mar.vy) > 8);
+  const pelea = J.en.length || J.shots.length || J.fx.length || J.heroe.ruta.length || t - toque < 1500, max = camara || isla ? 60 : corre && !pelea ? 20 : 30, pide = f => { if (!window.__stop) requestAnimationFrame(f); };
+  if (t - last < 1000 / max - 4) return pide(loop);
+  const dt = Math.min(.1, (t - last) / 1000); last = t; let hizo = false;
+  if (corre) { const n = Math.ceil(dt / .034); for (let i = 0; i < n * speed; i++) step(dt / n); hizo = true; }
   if (sayT > 0 && (sayT -= dt) <= 0) $('say').className = '';
-  mueveCam(dt); if (playing) pega(); if ((uiT -= dt) < 0) { uiT = .1; ui(); } if (!$('portada').hidden && !$('portada').className) { } else if ($('mundo').hidden) draw(); else if (vista === 'mapa') pintaMar(dt); if (!window.__stop) requestAnimationFrame(loop);
+  if (enMapa) {
+    mueveCam(dt); if (playing) pega(); if ((uiT -= dt) < 0) { uiT = .1; ui(); }
+    const k = [T, cam.x, cam.y, cam.z, VW, VH, ghost && ghost.x + ',' + ghost.y, sel && TS.indexOf(sel), spot && spot.x + ',' + spot.y, pick, kind, poder, mando && (mando.x || 1), J.gold, TS.length, TS.reduce((a, t) => a + t.lv, 0), fx.length, J.heroe.hx, J.heroe.ruta.length, mapaId].join();
+    if (k !== dibujado) { dibujado = k; draw(); hizo = true; }
+  } else if (vista === 'mapa' && ($('portada').hidden || $('portada').className)) hizo = pintaMar(dt);
+  if (hizo || camara || isla) pide(loop); else setTimeout(() => pide(loop), 70);
 }
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ v: 2, saved, diff }));
 const start = d => { talla(); saved = d?.v === 2 && d.saved || load(); try { localStorage.removeItem('torres-bosque-1'); } catch { } if (d?.diff != null) diff = d.diff; mapa(); if (location.hash !== '#mapa') portada(); else $('portada').hidden = true; };
-window.__t = { ENEMIGOS, HOJAS, get J() { return J; }, step, draw, tap, begin, mapa, prog, mundo, GW, GH, cam, get D() { return D; }, pant: (x, y) => { const a = px(x), b = py(y); return girado ? [VH - b, a] : [a, b]; }, talla, set sel(t) { cerrar(); sel = t; ui(); }, get mando() { return mando; }, mar, LUGARES, siguiente, get mapaId() { return mapaId; }, get tuto() { return tuto; } };
-Promise.all([MAP, ...Object.values(BODY).flat(), ...Object.values(MED), ...Object.values(UI), CN, AR, HG, CR, OB0, HE, AB, ...Object.values(HOJA)].map(i => i.decode()).concat(document.fonts?.load('20px Lilita').catch(() => 0))).then(() => { { const q = $('heroe').firstElementChild.getContext('2d'), i = UI.heroe, z = i.width * .62; q.drawImage(i, i.width * .2, 0, z, z, 4, 8, 112, 112); } hot?.ready ? hot.ready(start) : start(); $('comenzar').disabled = false; $('pc').textContent = 'Comenzar partida'; requestAnimationFrame(t => { last = t; loop(t); }); });
+window.__t = { get vivos() { return [VIVOS.length, D.props.length + DECO.length]; }, ENEMIGOS, HOJAS, get J() { return J; }, step, draw, tap, begin, mapa, prog, mundo, GW, GH, cam, get D() { return D; }, pant: (x, y) => { const a = px(x), b = py(y); return girado ? [VH - b, a] : [a, b]; }, talla, set sel(t) { cerrar(); sel = t; ui(); }, get mando() { return mando; }, mar, LUGARES, siguiente, get mapaId() { return mapaId; }, get tuto() { return tuto; } };
+Promise.all([MAP, ...Object.values(BODY).flat(), ...Object.values(MED), ...Object.values(UI), CN, AR, HG, CR, OB0, HE, AB, ...Object.values(HOJA)].map(i => i.decode()).concat(document.fonts?.load('20px Lilita').catch(() => 0))).then(() => { { const q = $('heroe').firstElementChild.getContext('2d'), i = UI.heroe, z = i.width * .62; q.drawImage(i, i.width * .2, 0, z, z, 4, 8, 112, 112); } hot?.ready ? hot.ready(start) : start(); $('comenzar').disabled = false; $('pc').textContent = 'Comenzar partida'; requestAnimationFrame(t => { last = t - 40; loop(t); }); });
