@@ -114,7 +114,7 @@ const OLEADAS = [
 ];
 // Cada mapa: sus oleadas y dur, cuánto más aguantan los enemigos. El jefe sale en el quinto mapa de cada capítulo.
 const MAPAS = {
-  bosque: { olas: OLEADAS, dur: 1 },
+  bosque: { olas: OLEADAS, dur: .8 },
   bosque2: { dur: 0.98, olas: [
     [['jabali', 10, 1, 0]], [['rata', 16, .6, 0]], [['jabali', 10, .8, 0], ['cuervo', 2, 1.8, 4]], [['escarabajo', 8, 1.2, 0], ['rata', 12, .5, 4]],
     [['sapo', 4, 2.4, 0], ['jabali', 12, .7, 3]], [['cuervo', 4, 1.5, 0], ['jabali', 8, .9, 3]], [['escarabajo', 9, 1, 0], ['ciervo', 2, 3, 3]], [['oso', 3, 3.2, 0], ['cuervo', 5, 1.3, 4]],

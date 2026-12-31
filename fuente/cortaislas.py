@@ -32,6 +32,8 @@ for id,S,x,y in[('bosque',A,72,20),('seco',A,739,20),('nada',A,72,370),('desiert
     O['isla_'+id]=b64(im,84);im.save('p_%s.png'%id)
 for id,x0,y0,x1,y1 in[('puente',800,432,1014,576),('rocas',1062,452,1216,568),('barco',836,585,972,718),('nube',1042,606,1236,706)]:
     im=Image.fromarray(B[round(y0*k):round(y1*k),round(x0*k):round(x1*k)]);O[id]=b64(im,84);im.save('p_%s.png'%id)
+# la ciudad nueva viene sola en su imagen y más grande: se encuadra para que su claro caiga donde el de las demás
+C=limpia('c.jpg');z=2.72;im=Image.fromarray(C[round(32.2*z):round(542.4*z),round(123.3*z):round(876.7*z)]).resize((1127,763),Image.LANCZOS);O['isla_ciudad']=b64(im,84);im.save('p_ciudad.png')
 O['portada']=b64(Image.open('1.jpg').convert('RGB'),82)
 json.dump(O,open('/home/user/juego/isl.json','w'))
 h=Image.new('RGB',(1500,1500),(70,150,180))
