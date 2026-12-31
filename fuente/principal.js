@@ -3,9 +3,9 @@ const $ = i => document.getElementById(i), cv = $('c'), c = cv.getContext('2d'),
 const TITULO = 'Defensa del bosque', CLAVE = 'torres-bosque-2';
 const img = s => { const i = new Image(); i.src = s; return i; };
 const D = DATA, GW = 26, GH = 13;
-const MAP = img('data:image/webp;base64,' + D.img), [TW, TW2, TW3, TW4, CN, AR, HG, CR, OB] = IMGS.map(s => img('data:image/webp;base64,' + s));
+const MAP = img('data:image/webp;base64,' + D.img), [CN, AR, HG, CR, OB] = IMGS.map(s => img('data:image/webp;base64,' + s));
 const HOJA = Object.fromEntries(Object.entries(HOJAS).map(([k, h]) => [k, img('data:image/webp;base64,' + h.img)]));
-const BODY = { flecha: [TW2, 772], canon: [TW, 660], hongo: [TW3, 772], cristal: [TW4, 772] };
+const BODY = Object.fromEntries(Object.entries(TDIB).map(([k, v]) => [k, v.map(s => img('data:image/webp;base64,' + s))]));
 const ROADS = D.roads.map(smooth), RIV = smooth(D.river), END = D.roads[0].at(-1);
 let J = new Partida(D, GW, GH), T = 0, en = [], TS = [], shots = [], fx = [], ghost = null, sel = null, kind = null, spot = null, pick = null, poder = null, diff = 1, speed = 1, pause = false, playing = false, saved = null, mute = false;
 const sync = () => { T = J.T; en = J.en; TS = J.TS; shots = J.shots; fx = J.fx; };
@@ -71,7 +71,7 @@ function aro() {
   if (nuevo) { box.style.animation = 'none'; box.offsetWidth; box.style.animation = ''; }
   const star = q => sv('<path d="M12 2l3 7 7 .5-5.5 4.5 2 7-6.5-4-6.5 4 2-7L2 9.5 9 9z" fill="' + q + '" stroke="none"/>'), its = [];
   if (sel) { const Q = TORRES[sel.k], o = J.options(sel);
-    o.forEach((to, i) => { const N = Q.lv[to]; its.push({ id: 'up' + i, v: to, x: o.length === 1 ? 0 : i ? 50 : -50, y: o.length === 1 ? -64 : -44, ic: to === 1 ? sv('<path d="M12 21V5M5 11l7-7 7 7" stroke="#a6ea6f" stroke-width="4"/>') : star(to === 3 ? '#8fe3ff' : '#ffd347'), n: N.cost, poor: J.gold < N.cost, t: N.name || Q.name + ' nivel 2', d: N.info ? N.info[0].toUpperCase() + N.info.slice(1) + '.' : 'Más daño y alcance.' }); });
+    o.forEach((to, i) => { const N = Q.lv[to]; its.push({ id: 'up' + i, v: to, x: o.length === 1 ? 0 : i ? 50 : -50, y: o.length === 1 ? -64 : -44, ic: to < 3 ? sv('<path d="M12 21V5M5 11l7-7 7 7" stroke="#a6ea6f" stroke-width="4"/>') : star(to === 4 ? '#8fe3ff' : '#ffd347'), n: N.cost, poor: J.gold < N.cost, t: N.name || Q.name + ' nivel ' + (to + 1), d: (N.info ? N.info[0].toUpperCase() + N.info.slice(1) + '. ' : '') + sube(sel, to) }); });
     its.push({ id: 'sell', v: 'sell', x: 0, y: 64, ic: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#c98a1e"/><circle cx="11" cy="11" r="8.5" fill="#ffd04d"/></svg>', n: '+' + J.value(sel), t: sel.fresh ? 'Deshacer' : 'Vender', d: sel.fresh ? 'Te devuelve todas las monedas.' : 'Te devuelve ' + J.value(sel) + ' monedas.' });
     if (pick == null) { const L = J.st(sel); tip.innerHTML = '<b></b><span></span>'; tip.firstChild.textContent = Q.name + (L.name ? ': ' + L.name : ', nivel ' + (sel.lv + 1)); tip.lastChild.textContent = o.length ? 'Toca una opción para ver qué hace.' : 'Ya está en su mejora máxima.'; tip.hidden = false; }
   } else Object.keys(TORRES).forEach((k, i) => { const Q = TORRES[k], n = Q.lv[0].cost; its.push({ id: 'c_' + k, v: k, x: i % 2 ? 50 : -50, y: i < 2 ? -46 : 46, ic: '<img alt="" src="' + $(k).firstElementChild.src + '">', n, poor: J.gold < n, t: Q.name, d: Q.info }); });
@@ -82,16 +82,18 @@ function aro() {
   if (Y > VH * .5) { tip.style.top = '10px'; tip.style.bottom = 'auto'; } else { tip.style.bottom = '10px'; tip.style.top = 'auto'; }
 }
 // los botones que van pegados al mapa siguen a la cámara; la calavera y el aviso del brote se quedan en el borde si su lugar no se ve
-const lugarAro = () => { const o = sel || spot; return [Math.max(96, Math.min(VW - 96, px(o.x))), Math.max(98, Math.min(VH - 100, py(o.y - (sel ? 1 : 0))))]; };
+const lugarAro = () => { const o = sel || spot; return [Math.max(96, Math.min(VW - 96, px(o.x))), Math.max(98, Math.min(VH - 100, py(o.y - (sel ? alto(sel) * .4 : 0))))]; };
 function ponAro() { const o = sel || spot; if (!o) return; const a = px(o.x), b = py(o.y), [X, Y] = lugarAro(); if (a < -60 || b < -20 || a > VW + 60 || b > VH + 150) { cerrar(); return [X, Y]; } $('aro').style.left = X + 'px'; $('aro').style.top = Y + 'px'; return [X, Y]; }
 // si lo elegido queda pegado al borde, la cámara se corre lo justo para que el menú se vea completo
-function asoma() { const o = sel || spot; if (!o) return; const m = Math.min(150, VW * .2), a = px(o.x), b = py(o.y - (sel ? 1 : 0)), dx = a < m ? a - m : a > VW - m ? a - VW + m : 0, dy = b < 120 ? b - 120 : b > VH - 110 ? b - VH + 110 : 0; if (dx || dy) mira(cam.x + (VW / 2 + dx) / cam.z, cam.y + (VH / 2 + dy) / cam.z); }
+function asoma() { const o = sel || spot; if (!o) return; const m = Math.min(150, VW * .2), a = px(o.x), b = py(o.y - (sel ? alto(sel) * .4 : 0)), dx = a < m ? a - m : a > VW - m ? a - VW + m : 0, dy = b < 120 ? b - 120 : b > VH - 110 ? b - VH + 110 : 0; if (dx || dy) mira(cam.x + (VW / 2 + dx) / cam.z, cam.y + (VH / 2 + dy) / cam.z); }
 function borde(e, x, y, m) { const a = px(x), b = py(y), X = Math.max(m, Math.min(VW - m, a)), Y = Math.max(Math.min(130, VH * .3), Math.min(VH - 130, b)), f = Math.hypot(a - X, b - Y) > 34; e.style.left = X + 'px'; e.style.top = Y + 'px'; e.classList.toggle('fuera', f); if (f) e.style.setProperty('--g', Math.atan2(b - Y, a - X) + 'rad'); return f; }
 let camAntes = '';
 function pega() {
   const p = $('peligro'), en = playing && J.en.some(e => J.left(e) < 6); let v = false; if (en) { p.hidden = false; v = borde(p, END[0], END[1] - .8, 54); } p.hidden = !v;
   const k = [cam.x.toFixed(3), cam.y.toFixed(3), cam.z.toFixed(2), VW, VH].join(); if (k === camAntes) return; camAntes = k; borde($('calavera'), CAL[0], CAL[1], 40); if (sel || spot) { ponAro(); if (!sel && !spot) ui(); } if (tuto >= 0) globo();
 }
+// cuánto mejora de verdad, con las mejoras de estrellas incluidas
+function sube(t, to) { const a = J.st(t), b = J.tab[t.k][to], p = (x, y) => Math.round((y / x - 1) * 100), d = p(a.dmg, b.dmg), l = p(a.range, b.range); return [d > 0 && 'Daño +' + d + '%', l > 0 && 'Alcance +' + l + '%'].filter(Boolean).join(', ') + '.'; }
 function elegir(v) {
   if (pick !== v) { pick = v; ui(); return; }
   if (v === 'sell') { J.sell(sel); cerrar(); keep(); }
@@ -127,7 +129,7 @@ function globo() {
   if (tuto === 0) { tutoP ||= buenSitio(); x = px(tutoP.x); y = py(tutoP.y - .95); t = 'Toca un punto con banderín para poner tu primera torre'; if (spot) { [x, y] = lugarAro(); y -= 82; t = 'Elige una torre y tócala otra vez para confirmar'; } if (sel || pick) t = ''; }
   else if (tuto === 1) { x = parseFloat($('calavera').style.left); y = parseFloat($('calavera').style.top) + 46; t = 'Toca la calavera y empieza la oleada'; }
   else if (tuto === 2 && !corrio && !sel && !spot) { x = VW - 135; y = VH - 6; t = 'Arrastra el mapa para ver el resto del camino'; }
-  else if (tuto === 3 && TS[0] && !sel && J.gold >= TORRES[TS[0].k].lv[1].cost) { x = px(TS[0].x); y = py(TS[0].y - 2.3); t = 'Toca tu torre para mejorarla'; if (x < 0 || x > VW) t = ''; }
+  else if (tuto === 3 && TS[0] && !sel && J.gold >= TORRES[TS[0].k].lv[1].cost) { x = px(TS[0].x); y = py(TS[0].y - alto(TS[0]) - .3); t = 'Toca tu torre para mejorarla'; if (x < 0 || x > VW) t = ''; }
   else if (tuto === 4 && !J.clear) { x = 80; y = VH - 84; t = 'Usa un poder: tócalo aquí abajo y después toca el camino'; }
   g.hidden = !t; if (!t) return; g.firstElementChild.textContent = t; g.lastElementChild.hidden = false;
   const w = g.offsetWidth, h = g.offsetHeight, abajo = tuto === 1 || y - h - 16 < 0, l = Math.max(6, Math.min(VW - w - 6, x - w / 2)); g.className = tuto === 2 ? '' : abajo ? 'ab' : 'ar'; g.style.left = l + 'px'; g.style.top = (abajo ? Math.min(VH - h - 6, y + 14) : y - h - 12) + 'px'; g.style.setProperty('--x', Math.max(16, Math.min(w - 16, x - l)) + 'px');
@@ -140,7 +142,7 @@ function finish(won) {
   let extra = ''; if (won) { const e = prog.est.bosque ||= [0, 0, 0], g = Math.max(0, J.stars - (e[J.diff] || 0)); if (g) { e[J.diff] = J.stars; guardaProg(); extra = g === 1 ? ' Ganaste una estrella para mejoras.' : ` Ganaste ${g} estrellas para mejoras.`; } }
   show(won ? '¡Salvaste el bosque!' : 'Llegaron al brote', won ? `Te quedaron ${J.lives} de ${J.max} vidas y derrotaste a ${J.kills} enemigos.${extra}` : `Llegaste a la oleada ${J.wave} de ${OLEADAS.length}. Prueba mezclar torres y mejorarlas.`, [extra ? ['Gastar estrellas', () => mapa('mejoras'), 'main'] : ['Jugar otra vez', () => begin(), 'main'], ['Volver al mapa', () => mapa()]]);
 }
-const pickT = (x, y) => TS.filter(t => Math.abs(t.x - x) < .5 && y < t.y + .25 && y > t.y - 2.5).sort((a, b) => b.y - a.y)[0];
+const pickT = (x, y) => TS.filter(t => Math.abs(t.x - x) < .5 && y < t.y + .25 && y > t.y - alto(t) - .4).sort((a, b) => b.y - a.y)[0];
 function tap(x, y) {
   if (!playing) return;
   if (poder) { const k = poder; poder = null; ghost = null; J.power(k, x, y); sync(); ui(); return; }
@@ -192,4 +194,4 @@ function loop(t) {
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ v: 2, saved, diff }));
 const start = d => { talla(); saved = d?.v === 2 && d.saved || load(); try { localStorage.removeItem('torres-bosque-1'); } catch { } if (d?.diff != null) diff = d.diff; mapa(); };
 window.__t = { ENEMIGOS, HOJAS, get J() { return J; }, step, draw, tap, begin, mapa, prog, mundo, GW, GH, cam, D, pant: (x, y) => { const a = px(x), b = py(y); return girado ? [VH - b, a] : [a, b]; }, talla, set sel(t) { cerrar(); sel = t; ui(); }, get tuto() { return tuto; } };
-Promise.all([MAP, TW, TW2, TW3, TW4, CN, AR, HG, CR, OB, ...Object.values(HOJA)].map(i => i.decode()).concat(document.fonts?.load('20px Lilita').catch(() => 0))).then(() => { hot?.ready ? hot.ready(start) : start(); requestAnimationFrame(t => { last = t; loop(t); }); });
+Promise.all([MAP, ...Object.values(BODY).flat(), CN, AR, HG, CR, OB, ...Object.values(HOJA)].map(i => i.decode()).concat(document.fonts?.load('20px Lilita').catch(() => 0))).then(() => { hot?.ready ? hot.ready(start) : start(); requestAnimationFrame(t => { last = t; loop(t); }); });
