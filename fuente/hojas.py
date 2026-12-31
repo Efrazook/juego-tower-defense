@@ -6,7 +6,8 @@ n,f,alto=sys.argv[1],sys.argv[2],float(sys.argv[3])
 # orden de cuadros por fila: alterna las patas y salta los cuadros con fallas
 N=[0,1,2,3,4,5]
 ORD=dict(rata=[[0,5,2,3,5,2],[2,3,4,1,5,0],[0,3,2,1,5,4]],oso=[[0,1,2,3,4,2],[0,3,4,1,2,1],[3,1,4,5,4,1]],sapo=[N,[3,1,0,2,4,5],[0,3,4,1,2,1]],ciervo=[N,[0,4,3,1,5,2],[0,3,5,2,1,4],[0,1,2,2,1,5]],
- escarabajo=[[0,2,3,5,4,1],[0,4,3,1,5,2],[0,1,4,2,5,3]],jabali=[[0,4,3,2,3,4],[0,2,4,1,3,5],[0]*6],puerco=[[0,2,1,4,3,2],N,N,N,[0,1,2,3,3,0]],lobo=[[0,2,3,4,5,3],N,[0,1,5,2,3,4]],termita=[N,N,[0,2,3,5,3,2]],avispa=[N,N,[0,3,4,5,4,3]],rey=[[0,1,4,5,3,2],[0,5,2,3,4,3],[0,3,2,4,1,4]]).get(n,[N]*3)
+ escarabajo=[[0,2,3,5,4,1],[0,4,3,1,5,2],[0,1,4,2,5,3]],jabali=[[0,4,3,2,3,4],[0,2,4,1,3,5],[0]*6],puerco=[[0,2,1,4,3,2],N,N,N,[0,1,2,3,3,0]],lobo=[[0,2,3,4,5,3],N,[0,1,5,2,3,4]],termita=[N,N,[0,2,3,5,3,2]],avispa=[N,N,[0,3,4,5,4,3]],mapache=[N,[1,2,3,4,5,3],[1,2,3,4,1,3]],sediento=[N,N,N,[0,1,2,3,4,0],[0,1,2,3,4,4]],cobra=[N,N,N,N,[0,1,1,3,4,5]],buitre=[N,N,[0,3,1,3,4,5]],cocodrilo=[N,N,N,N,[0,1,1,3,4,5]],hipopotamo=[N,[0]*6,N,N,[0,1,1,3,4,5]],hormiga=[[0,1,4,3,4,1],N,[0,1,3,4,3,1]],langosta=[N,N,N,[0,1,2,3,5,5],[0,1,1,3,4,5]],
+ rey=[[0,1,4,5,3,2],[0,5,2,3,4,3],[0,3,2,4,1,4]]).get(n,[N]*3)
 ORD+= [N]*(6-len(ORD))
 a=np.array(Image.open(f).convert('RGB')).astype(float);H=a.shape[0];s=H/6
 R,G,B=a[...,0],a[...,1],a[...,2];m=np.minimum(R,B);ex=m-G
@@ -16,6 +17,10 @@ c=np.clip((a-(1-al[...,None])*np.array([255,0,255.]))/np.maximum(al[...,None],.1
 t=np.clip(np.minimum(c[...,0],c[...,2])-c[...,1],0,None)*(al<.97);c[...,0]-=t;c[...,2]-=t
 if n in('puerco','lobo'): # patas de atrás moradas: al café del cuerpo
     p=(c[...,2]>c[...,1]-1)&(c[...,0]<150);g=c.mean(-1);c=np.where(p[...,None],g[...,None]*np.array([1.16,1.0,.78]),c)
+if n in('escorpion','coloso','cocodrilo','rinoceronte'): # solo las piernas de la fila de lado
+    yf=np.arange(H)[:,None]/s;p=(c[...,2]>c[...,1]-1)&(c[...,0]<165)&(yf<1)&(yf>.6);g=c.mean(-1);c=np.where(p[...,None],g[...,None]*np.array(dict(escorpion=[1.12,1,.8],rinoceronte=[1.04,1,.94],coloso=[1.35,.92,.75],cocodrilo=[.95,1.08,.75])[n]),c)
+if n=='escorpion': # pierna y base de la cola moradas y transparentes de la fila de lado
+    yf=np.arange(H)[:,None]/s;xf=(np.arange(H)[None,:]/s)%1;z=(yf<1)&(xf<.5);p=z&(c[...,2]>c[...,0]*.8)&(al>.2);g=c.mean(-1);c=np.where(p[...,None],g[...,None]*np.array([1.25,.92,.83]),c);al=np.where(z&(al>.3),1,al)
 yy=np.arange(H)[:,None]/s;xx=np.arange(H)[None,:]/s;viva=yy<5
 # partes lejanas semitransparentes: opacas, con el color del cuerpo; el metal queda gris
 L=c.mean(-1);cu=(al==1)&(L>40)&(L<150);hue=np.median(c[cu],0);hue/=hue.mean()
@@ -36,13 +41,14 @@ def corte(i):
     r,k=divmod(i,6);x0=int((k+.5)*s-P/2);y0=int((r+.5)*s-P/2);q=np.zeros((P,P,4));mk=(own==i)|((own==-2)&(near==i))
     ya,yb,xa,xb=max(0,y0),min(H,y0+P),max(0,x0),min(H,x0+P);q[ya-y0:yb-y0,xa-x0:xb-x0]=im[ya:yb,xa:xb]*mk[ya:yb,xa:xb,None];return q
 C=[[corte(r*6+k) for k in ORD[r]] for r in range(6)]
-if n=='jabali': # los seis cuadros de espalda son iguales: levanta una pata y luego la otra
+if n in('jabali','hipopotamo'): # los seis cuadros de espalda son iguales: levanta una pata y luego la otra
+    YX=(300,197) if n=='jabali' else (int(P*.75),int(P*.5));F=2 if n=='jabali' else 1
     def paso(q,iz,de):
-        o=np.zeros_like(q);Y,X=300,197
+        o=np.zeros_like(q);Y,X=YX
         for xa,xb,d in((0,X,iz),(X,P,de)):
             l=q[Y-20:,xa:xb];o[Y-20-d:P-d,xa:xb]=l
         up=q.copy();up[Y:]=0;A=up[...,3:]/255;o[...,:3]=np.where(A>.5,up[...,:3],o[...,:3]);o[...,3:]=np.maximum(up[...,3:],o[...,3:]);return o
-    C[2]=[paso(q,*d) for q,d in zip(C[2],((0,0),(9,0),(15,0),(0,0),(0,9),(0,15)))]
+    C[F]=[paso(q,*d) for q,d in zip(C[F],((0,0),(9,0),(15,0),(0,0),(0,9),(0,15)))]
 import cv2
 # caminatas: se alinea el torso de los seis cuadros (sin tiritones) y se crea un cuadro intermedio entre cada par
 def pre(q): o=q.astype('float32').copy();o[...,:3]*=o[...,3:]/255;return o
@@ -64,14 +70,14 @@ for r in range(3):
     R_=[]
     for k in range(6):
         R_.append(Q[k])
-        for j in range(1,M): R_.append(Q[k] if n=='murcielago' or n=='cuervo' and r==0 and k==4 else medio(Q[k],Q[(k+1)%6],j/M))
+        for j in range(1,M): R_.append(Q[k] if n in('murcielago','mosquito') or n=='coloso' and r==0 or n=='cuervo' and r==0 and k==4 else medio(Q[k],Q[(k+1)%6],j/M))
     C[r]=R_
 for r in range(3,6): C[r]=[pre(q) for q in C[r]]
 AL=[[q[...,3]>100 for q in r] for r in C];U=np.any([q for r in AL for q in r],0)
 ys=np.where(U.any(1))[0];xs=np.where(U.any(0))[0]
 x0,x1,y0,y1=max(0,xs.min()-4),min(P,xs.max()+5),max(0,ys.min()-4),min(P,ys.max()+5)
 pie=float(np.median([np.where(q.any(1))[0].max() for r in AL[:3] for q in r]));top=float(np.median([np.where(q.any(1))[0].min() for q in AL[0]]))
-e=alto*(96 if n in('rey','lobo','talador') else 104)/(pie-top);W,Hh=round((x1-x0)*e),round((y1-y0)*e)
+e=alto*(96 if n in('rey','lobo','talador','cobra','hipopotamo','coloso','sediento') else 104)/(pie-top);W,Hh=round((x1-x0)*e),round((y1-y0)*e)
 # celdas en orden: tres caminatas de 6*M y luego especial, golpe y derrota de 6; 9 por fila
 todo=[q for r in C for q in r];COL=9;O=Image.new('RGBA',(COL*W,-(-len(todo)//COL)*Hh))
 for i,q in enumerate(todo):

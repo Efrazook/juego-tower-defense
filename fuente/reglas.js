@@ -71,9 +71,31 @@ const ENEMIGOS = {
   termita: { name: 'goblins termita', pega: 4, hp: 34, speed: 1.4, gold: 3, hurt: 1, size: .7 },
   murcielago: { name: 'elfos murciélago', pega: 0, hp: 72, speed: 1, gold: 8, hurt: 1, size: .95, fly: true, zig: .85 },
   topo: { name: 'ogros topo', pega: 24, hp: 390, speed: .55, gold: 17, hurt: 3, size: 1.5, cava: 6 },
-  talador: { name: 'El Talador', pega: 65, hp: 2900, speed: .4, gold: 140, hurt: 10, size: 2.2, arm: .5, boss: true, hacha: 8 }
+  talador: { name: 'El Talador', pega: 65, hp: 2900, speed: .4, gold: 140, hurt: 10, size: 2.2, arm: .5, boss: true, hacha: 8 },
+  // capítulo 4. zafa: abre el collar y se suelta de quien lo frena; hipno: cada cuántos segundos duerme a la tropa
+  lagarto: { name: 'goblins lagarto', pega: 7, hp: 64, speed: 1.9, gold: 6, hurt: 1, size: .85, zafa: true },
+  escorpion: { name: 'orcos escorpión', pega: 30, hp: 300, speed: .62, gold: 15, hurt: 2, size: 1.4, arm: .4 },
+  buitre: { name: 'elfos buitre', pega: 0, hp: 105, speed: .8, gold: 12, hurt: 1, size: 1, fly: true, heal: .08 },
+  cobra: { name: 'Reina Cobra', pega: 70, hp: 3500, speed: .4, gold: 160, hurt: 10, size: 2.2, arm: .5, boss: true, hipno: 9 },
+  // capítulo 5. escudo: cada cuántos segundos protege a los de alrededor
+  mosquito: { name: 'goblins mosquito', pega: 0, hp: 44, speed: 1.3, gold: 4, hurt: 1, size: .75, fly: true },
+  cocodrilo: { name: 'orcos cocodrilo', pega: 28, hp: 420, speed: .55, gold: 19, hurt: 3, size: 1.5, arm: .5 },
+  garza: { name: 'elfas garza', pega: 8, hp: 160, speed: .8, gold: 14, hurt: 1, size: 1.2, escudo: 5 },
+  hipopotamo: { name: 'Gran Hipopótamo del Fango', pega: 80, hp: 4600, speed: .36, gold: 180, hurt: 10, size: 2.3, arm: .6, boss: true, hacha: 8 },
+  // capítulo 6. tapa: cuánto entra de una flecha por su escudo; rueda y corta: cada cuántos segundos rueda o deja quieta una torre
+  hormiga: { name: 'goblins hormiga', pega: 9, hp: 76, speed: 1.2, gold: 5, hurt: 1, size: .8, tapa: .6 },
+  armadillo: { name: 'orcos armadillo', pega: 26, hp: 440, speed: .6, gold: 19, hurt: 3, size: 1.45, rueda: 7 },
+  langosta: { name: 'elfas langosta', pega: 0, hp: 115, speed: 1, gold: 11, hurt: 1, size: 1, fly: true, corta: 7 },
+  coloso: { name: 'Coloso de Sal', pega: 90, hp: 5800, speed: .34, gold: 220, hurt: 10, size: 2.4, arm: .5, boss: true, hacha: 8 },
+  // capítulo 7. roba: monedas que se lleva al llegar; piedra: cada cuántos segundos se cierra como estatua; bebe: parte de su vida que recupera una vez
+  mapache: { name: 'goblins mapache', pega: 9, hp: 92, speed: 1.55, gold: 7, hurt: 1, size: .9, roba: 25 },
+  rinoceronte: { name: 'orcos rinoceronte', pega: 34, hp: 560, speed: .55, gold: 24, hurt: 3, size: 1.6, arm: .55, rush: 5 },
+  gargola: { name: 'gárgolas búho', pega: 0, hp: 135, speed: .9, gold: 13, hurt: 1, size: 1.1, fly: true, piedra: 6 },
+  sediento: { name: 'El Rey Sediento', pega: 100, hp: 7200, speed: .33, gold: 300, hurt: 10, size: 2.5, arm: .5, boss: true, hacha: 8, bebe: .25 }
 };
-const AULLIDO = { r: 3.4, dura: 3.5, vel: 1.45 }, HACHA = { r: 2.1, dmg: 70, torre: 3, mudo: 3.2 };
+const AULLIDO = { r: 3.4, dura: 3.5, vel: 1.45 }, // el golpe al suelo de los jefes: r y dmg a la tropa; n torres a menos de torre casillas quedan quietas mudo segundos
+  HACHA = { talador: { r: 2.1, dmg: 70, torre: 3, mudo: 3.2, n: 1, c: '#d9c7a4' }, hipopotamo: { r: 2.4, dmg: 85, torre: 3.2, mudo: 3.4, n: 2, c: '#a9825a' }, coloso: { r: 2.7, dmg: 110, torre: 3.4, mudo: 3.8, n: 3, c: '#fff3e6' }, sediento: { r: 2.8, dmg: 120, torre: 3.6, mudo: 3.8, n: 3, c: '#58c8ff' } },
+  HIPNO = { r: 3, dura: 3 }, ESCUDO = { r: 1.9, parte: .3, dura: 7 }, RUEDA = { dura: 2.4, vel: 2.1, entra: .45 }, CORTE = { r: 2, mudo: 2.2 };
 
 // Oleadas del bosque: [enemigo, cantidad, separación, espera]
 const OLEADAS = [
@@ -149,7 +171,87 @@ const MAPAS = {
   nada5: { dur: 0.95, olas: [
     [['termita', 26, .4, 0]], [['topo', 5, 2.4, 0], ['termita', 16, .45, 3]], [['murcielago', 10, 1, 0], ['puerco', 8, 1.2, 3]], [['topo', 7, 2, 0], ['ciervo', 3, 3, 3]],
     [['termita', 54, .2, 0], ['murcielago', 8, 1.1, 4]], [['puerco', 20, .65, 0], ['topo', 6, 2.2, 4]], [['murcielago', 16, .7, 0], ['zorro', 22, .42, 4]], [['oso', 9, 1.8, 0], ['ciervo', 5, 2.2, 3]],
-    [['topo', 12, 1.5, 0], ['termita', 36, .28, 4]], [['escarabajo', 24, .5, 0], ['murcielago', 13, .85, 4], ['ciervo', 5, 2.2, 5]], [['topo', 13, 1.4, 0], ['avispa', 14, .8, 5], ['puerco', 16, .8, 6]], [['talador', 1, 1, 0], ['topo', 9, 2, 4], ['termita', 50, .3, 6], ['murcielago', 14, .85, 10]]] }
+    [['topo', 12, 1.5, 0], ['termita', 36, .28, 4]], [['escarabajo', 24, .5, 0], ['murcielago', 13, .85, 4], ['ciervo', 5, 2.2, 5]], [['topo', 13, 1.4, 0], ['avispa', 14, .8, 5], ['puerco', 16, .8, 6]], [['talador', 1, 1, 0], ['topo', 9, 2, 4], ['termita', 50, .3, 6], ['murcielago', 14, .85, 10]]] },
+  desierto: { dur: 1, oro: 280, olas: [
+    [['lagarto', 8, 1.28, 0]], [['lagarto', 9, .89, 0], ['jabali', 9, .89, 4]], [['escorpion', 3, 3, 0], ['termita', 14, .43, 3]], [['lagarto', 23, .43, 0], ['ciervo', 2, 3, 3]],
+    [['buitre', 3, 2.67, 0], ['puerco', 6, 1.65, 3]], [['escorpion', 6, 2.2, 0], ['lagarto', 15, .56, 4]], [['cuervo', 14, .77, 0], ['buitre', 3, 2.6, 4]], [['topo', 6, 2.33, 0], ['lagarto', 15, .6, 5]],
+    [['escorpion', 9, 1.8, 0], ['buitre', 5, 2, 5]], [['oso', 9, 1.69, 0], ['termita', 36, .28, 4]], [['escorpion', 11, 1.55, 0], ['lagarto', 30, .35, 5], ['buitre', 8, 1.4, 9]]] },
+  desierto2: { dur: .91, oro: 280, olas: [
+    [['lagarto', 10, 1.12, 0]], [['escorpion', 2, 4.16, 0], ['lagarto', 4, 1.12, 4]], [['buitre', 6, 1.75, 0], ['termita', 30, .39, 3]], [['puerco', 13, .97, 0], ['ciervo', 2, 3, 3]],
+    [['lagarto', 25, .45, 0], ['avispa', 6, 1.28, 4]], [['escorpion', 8, 1.9, 0], ['zorro', 14, .6, 4]], [['buitre', 7, 1.52, 0], ['cuervo', 9, .96, 4]], [['escarabajo', 16, .76, 0], ['ciervo', 3, 3.47, 3]],
+    [['escorpion', 13, 1.35, 0], ['lagarto', 21, .43, 5]], [['oso', 9, 1.8, 0], ['buitre', 8, 1.5, 5]], [['escorpion', 12, 1.5, 0], ['lagarto', 34, .32, 5], ['avispa', 14, .8, 9]]] },
+  desierto3: { dur: 1, oro: 280, olas: [
+    [['lagarto', 12, .9, 0]], [['escorpion', 4, 3, 0], ['termita', 13, .54, 3]], [['buitre', 6, 1.5, 0], ['zorro', 17, .58, 3]], [['lagarto', 21, .54, 0], ['ciervo', 2, 4.5, 3]],
+    [['topo', 6, 2.33, 0], ['escorpion', 4, 2.4, 4]], [['buitre', 11, 1.15, 0], ['murcielago', 8, .96, 4]], [['escorpion', 8, 2.2, 0], ['ciervo', 3, 3.47, 3]], [['lagarto', 50, .22, 0], ['puerco', 15, .8, 5]],
+    [['sapo', 12, 1.19, 0], ['buitre', 7, 1.71, 4]], [['escorpion', 14, 1.3, 0], ['termita', 42, .25, 5]], [['buitre', 8, 1.62, 0], ['avispa', 9, 1.07, 4], ['lagarto', 20, .52, 6]], [['escorpion', 15, 1.21, 0], ['oso', 8, 1.84, 5], ['buitre', 10, 1.26, 9]]] },
+  desierto4: { dur: .78, oro: 280, olas: [
+    [['lagarto', 13, .85, 0]], [['escorpion', 4, 3.3, 0], ['lagarto', 8, .9, 4]], [['buitre', 5, 1.48, 0], ['puerco', 7, 1.03, 3]], [['lagarto', 24, .48, 0], ['avispa', 5, 1.6, 4]],
+    [['escorpion', 8, 2.02, 0], ['ciervo', 3, 3, 3]], [['murcielago', 7, 1.03, 0], ['buitre', 3, 2.39, 5]], [['topo', 8, 2.12, 0], ['lagarto', 18, .55, 5]], [['escorpion', 9, 2.02, 0], ['buitre', 5, 2.24, 5]],
+    [['termita', 96, .14, 0], ['ciervo', 9, 1.6, 3]], [['oso', 14, 1.32, 0], ['buitre', 12, 1.15, 4]], [['lagarto', 30, .38, 0], ['escorpion', 6, 2.55, 4]], [['escorpion', 17, 1.1, 0], ['buitre', 11, 1.27, 6], ['zorro', 33, .33, 8]]] },
+  desierto5: { dur: .76, oro: 280, olas: [
+    [['lagarto', 14, .79, 0]], [['escorpion', 4, 2.34, 0], ['termita', 14, .5, 3]], [['buitre', 5, 1.64, 0], ['lagarto', 9, .71, 3]], [['escorpion', 5, 2.2, 0], ['ciervo', 2, 3.28, 3]],
+    [['lagarto', 32, .35, 0], ['avispa', 7, 1.29, 4]], [['topo', 11, 1.55, 0], ['buitre', 7, 1.54, 4]], [['escorpion', 6, 2.24, 0], ['lagarto', 9, .8, 5]], [['buitre', 9, 1.11, 0], ['murcielago', 9, .82, 4]],
+    [['oso', 18, 1.2, 0], ['ciervo', 8, 1.76, 3]], [['escorpion', 8, 2, 0], ['puerco', 10, 1.12, 5]], [['lagarto', 62, .19, 0], ['buitre', 12, 1.08, 4], ['escorpion', 9, 1.6, 6]], [['cobra', 1, 1, 0], ['escorpion', 7, 2.12, 4], ['lagarto', 25, .46, 6], ['buitre', 6, 1.79, 10]]] },
+  humedo: { dur: .955, oro: 340, olas: [
+    [['mosquito', 5, 1.44, 0], ['lagarto', 5, 1.28, 3]], [['lagarto', 19, .53, 0]], [['cocodrilo', 3, 3, 0], ['termita', 14, .5, 3]], [['mosquito', 26, .43, 0]],
+    [['garza', 1, 6.4, 0], ['puerco', 8, 1.35, 1]], [['cocodrilo', 6, 2.2, 0], ['lagarto', 14, .6, 4]], [['mosquito', 21, .46, 0], ['buitre', 3, 2.67, 4]], [['escorpion', 8, 2, 0], ['garza', 2, 4.5, 2]],
+    [['cocodrilo', 8, 1.9, 0], ['mosquito', 16, .6, 5]], [['lagarto', 49, .23, 0], ['garza', 5, 1.92, 3]], [['cocodrilo', 11, 1.46, 0], ['garza', 4, 2.14, 3], ['mosquito', 27, .38, 8]]] },
+  humedo2: { dur: .85, oro: 340, olas: [
+    [['lagarto', 9, .96, 0], ['mosquito', 3, 1.6, 4]], [['cocodrilo', 2, 4.16, 0], ['lagarto', 4, 1.12, 4]], [['mosquito', 22, .45, 0], ['zorro', 14, .74, 3]], [['garza', 3, 3, 0], ['escarabajo', 16, .7, 1]],
+    [['cocodrilo', 4, 3.2, 0], ['mosquito', 7, 1.12, 4]], [['termita', 96, .18, 0], ['garza', 6, 2.4, 3]], [['escorpion', 7, 2.36, 0], ['buitre', 4, 2.7, 4]], [['mosquito', 17, .51, 0], ['cocodrilo', 3, 3.52, 4]],
+    [['puerco', 25, .56, 0], ['garza', 5, 2.04, 2]], [['cocodrilo', 8, 2.2, 0], ['buitre', 5, 2.4, 5]], [['cocodrilo', 11, 1.54, 0], ['garza', 4, 2.27, 3], ['mosquito', 28, .39, 8]]] },
+  humedo3: { dur: .77, oro: 340, olas: [
+    [['mosquito', 4, 1.56, 0], ['lagarto', 7, 1.12, 3]], [['cocodrilo', 4, 3, 0], ['garza', 1, 1, 3]], [['lagarto', 27, .42, 0], ['mosquito', 5, 1.335, 4]], [['escorpion', 4, 2.72, 0], ['garza', 1, 4.8, 2]],
+    [['mosquito', 15, .56, 0], ['avispa', 5, 1.67, 5]], [['cocodrilo', 5, 2.88, 0], ['ciervo', 2, 4.5, 3]], [['topo', 8, 2, 0], ['garza', 3, 3.47, 3]], [['lagarto', 56, .22, 0], ['buitre', 6, 1.75, 4]],
+    [['cocodrilo', 8, 2.25, 0], ['mosquito', 8, 1.095, 5]], [['oso', 16, 1.28, 0], ['garza', 6, 1.86, 3]], [['mosquito', 12, .63, 0], ['escorpion', 7, 2.24, 4]], [['cocodrilo', 15, 1.26, 0], ['garza', 6, 1.76, 4], ['buitre', 6, 1.99, 8]]] },
+  humedo4: { dur: .565, oro: 340, olas: [
+    [['lagarto', 11, .72, 0], ['mosquito', 3, 1.92, 4]], [['cocodrilo', 4, 3.3, 0], ['mosquito', 3, 1.92, 4]], [['garza', 3, 2.62, 0], ['puerco', 15, .7, 1]], [['mosquito', 6, .65, 0], ['lagarto', 8, .79, 4]],
+    [['cocodrilo', 7, 2.43, 0], ['garza', 2, 4.5, 3]], [['escorpion', 5, 2.08, 0], ['mosquito', 3, 1.32, 5]], [['buitre', 6, 2.06, 0], ['murcielago', 7, 1.33, 4]], [['termita', 106, .14, 0], ['garza', 8, 1.76, 3]],
+    [['cocodrilo', 8, 2.32, 0], ['buitre', 3, 3.41333, 5]], [['lagarto', 89, .18, 0], ['mosquito', 22, .54, 4]], [['topo', 9, 2.02, 0], ['garza', 4, 3, 3]], [['cocodrilo', 16, 1.27, 0], ['garza', 6, 2, 4], ['mosquito', 21, .495, 8]]] },
+  humedo5: { dur: .715, oro: 340, olas: [
+    [['mosquito', 10, .8, 0], ['lagarto', 8, .96, 3]], [['cocodrilo', 5, 2.8, 0], ['termita', 15, .53, 3]], [['garza', 3, 3.47, 0], ['escarabajo', 16, .75, 1]], [['mosquito', 33, .4, 0], ['avispa', 8, 1.29, 5]],
+    [['cocodrilo', 5, 2.56, 0], ['garza', 2, 4.16, 3]], [['lagarto', 73, .18, 0], ['buitre', 12, 1.2, 4]], [['escorpion', 7, 2, 0], ['garza', 2, 3.52, 3]], [['mosquito', 33, .32, 0], ['cocodrilo', 5, 2.8, 4]],
+    [['oso', 18, 1.08, 0], ['buitre', 12, 1.12, 4]], [['cocodrilo', 9, 2.16, 0], ['garza', 4, 3, 3]], [['topo', 14, 1.3, 0], ['mosquito', 37, .33, 4], ['puerco', 22, .59, 6]], [['hipopotamo', 1, 1, 0], ['cocodrilo', 10, 1.87, 4], ['garza', 5, 2.64, 6], ['mosquito', 33, .44, 9]]] },
+  total: { dur: .76, oro: 400, olas: [
+    [['hormiga', 9, .96, 0]], [['hormiga', 10, .77, 0], ['lagarto', 9, .93, 4]], [['armadillo', 2, 3.57, 0], ['termita', 13, .53, 3]], [['langosta', 3, 2.4, 0], ['hormiga', 17, .47, 3]],
+    [['hormiga', 20, .42, 0]], [['armadillo', 4, 2.38, 0], ['mosquito', 4, 1.14, 4]], [['langosta', 5, 2.025, 0], ['garza', 3, 3, 3]], [['escorpion', 7, 2.31, 0], ['hormiga', 13, .68, 4]],
+    [['armadillo', 7, 2.08, 0], ['langosta', 2, 3.06, 5]], [['cocodrilo', 7, 2.27, 0], ['garza', 3, 2.83, 3]], [['armadillo', 9, 1.81, 0], ['hormiga', 26, .35, 5], ['langosta', 3, 2.33, 9]]] },
+  total2: { dur: .865, oro: 400, olas: [
+    [['hormiga', 10, .8, 0]], [['armadillo', 2, 3.84, 0], ['hormiga', 4, .96, 4]], [['langosta', 5, 1.91, 0], ['lagarto', 26, .5, 3]], [['hormiga', 29, .35, 0], ['garza', 2, 4, 2]],
+    [['armadillo', 4, 2.88, 0], ['buitre', 2, 3.2, 4]], [['mosquito', 15, .43, 0], ['langosta', 3, 2.66, 4]], [['cocodrilo', 6, 2.72, 0], ['hormiga', 11, .72, 5]], [['langosta', 5, 2.265, 0], ['hormiga', 18, .53, 4]],
+    [['armadillo', 12, 1.43, 0], ['garza', 3, 2.76, 3]], [['termita', 116, .12, 0], ['langosta', 8, 1.68, 4]], [['armadillo', 11, 1.84, 0], ['hormiga', 34, .34, 5], ['langosta', 5, 2.475, 9]]] },
+  total3: { dur: .405, oro: 400, olas: [
+    [['hormiga', 12, .67, 0]], [['armadillo', 4, 3.3, 0], ['mosquito', 5, 1.395, 4]], [['langosta', 5, 1.95, 0], ['hormiga', 16, .5, 3]], [['escorpion', 5, 2.24, 0], ['garza', 1, 4.8, 3]],
+    [['hormiga', 43, .22, 0], ['langosta', 2, 2.39, 4]], [['armadillo', 5, 2.56, 0], ['lagarto', 11, .64, 5]], [['cocodrilo', 8, 2.25, 0], ['buitre', 4, 3, 4]], [['langosta', 8, 1.99, 0], ['mosquito', 12, .9, 4]],
+    [['armadillo', 9, 2.16, 0], ['garza', 3, 3.52, 3]], [['hormiga', 82, .15, 0], ['langosta', 8, 1.56, 4]], [['topo', 6, 2.08, 0], ['armadillo', 4, 2.72, 5]], [['armadillo', 14, 1.49, 0], ['hormiga', 41, .28, 5], ['langosta', 8, 1.785, 9]]] },
+  total4: { dur: .64, oro: 400, olas: [
+    [['hormiga', 13, .64, 0]], [['armadillo', 4, 3.2, 0], ['hormiga', 8, .8, 4]], [['langosta', 6, 1.51, 0], ['puerco', 16, .68, 3]], [['cocodrilo', 4, 2.72, 0], ['hormiga', 7, .72, 5]],
+    [['mosquito', 13, .4, 0], ['langosta', 3, 2.35, 4]], [['armadillo', 4, 2.32, 0], ['garza', 1, 4.16, 3]], [['hormiga', 57, .2, 0], ['buitre', 6, 2, 4]], [['langosta', 13, 1.08, 0], ['lagarto', 41, .29, 4]],
+    [['armadillo', 9, 2.08, 0], ['ciervo', 3, 3.2, 3]], [['escorpion', 18, 1.1, 0], ['langosta', 6, 1.8, 5]], [['cocodrilo', 7, 2.16, 0], ['hormiga', 23, .35, 5]], [['armadillo', 13, 1.32, 0], ['langosta', 6, 1.64, 6], ['garza', 4, 2.41, 8]]] },
+  total5: { dur: .47, oro: 400, olas: [
+    [['hormiga', 14, .56, 0]], [['armadillo', 3, 3.32, 0], ['hormiga', 7, .87, 4]], [['langosta', 3, 1.97, 0], ['lagarto', 12, .62, 3]], [['hormiga', 27, .28, 0], ['garza', 2, 3.58, 2]],
+    [['armadillo', 4, 2.39, 0], ['mosquito', 5, 1.11, 4]], [['langosta', 8, 1.29, 0], ['hormiga', 25, .38, 4]], [['cocodrilo', 6, 2.24, 0], ['garza', 2, 3.52, 3]], [['armadillo', 8, 2, 0], ['langosta', 3, 2.98667, 5]],
+    [['hormiga', 46, .14, 0], ['buitre', 4, 1.82, 4]], [['escorpion', 12, 1.65, 0], ['langosta', 6, 2.16, 5]], [['armadillo', 11, 1.47, 0], ['garza', 4, 2.32, 3], ['mosquito', 12, .65, 7]], [['coloso', 1, 1, 0], ['armadillo', 5, 2.87, 4], ['hormiga', 23, .42, 6], ['langosta', 3, 2.69, 10]]] },
+  ciudad: { dur: 1, oro: 460, olas: [
+    [['mapache', 9, .96, 0]], [['mapache', 9, .93, 0], ['hormiga', 10, .8, 3]], [['rinoceronte', 2, 4.5, 0], ['mapache', 8, .88, 4]], [['gargola', 5, 1.6, 0], ['hormiga', 18, .5, 3]],
+    [['mapache', 21, .51, 0]], [['rinoceronte', 6, 2.33, 0], ['mosquito', 14, .64, 4]], [['gargola', 7, 1.54, 0], ['garza', 2, 4.5, 3]], [['armadillo', 7, 2.51, 0], ['mapache', 12, .75, 4]],
+    [['rinoceronte', 7, 2.43, 0], ['gargola', 4, 2.4, 5]], [['cocodrilo', 8, 2.02, 0], ['garza', 3, 2.83, 3]], [['rinoceronte', 8, 2.06, 0], ['mapache', 23, .41, 5], ['gargola', 6, 1.72, 9]]] },
+  ciudad2: { dur: .94, oro: 460, olas: [
+    [['mapache', 10, .8, 0]], [['rinoceronte', 1, 4.16, 0], ['mapache', 4, .96, 4]], [['gargola', 5, 1.32, 0], ['hormiga', 19, .39, 3]], [['mapache', 31, .34, 0], ['garza', 2, 4, 2]],
+    [['rinoceronte', 3, 3.04, 0], ['buitre', 2, 3.2, 4]], [['hormiga', 42, .22, 0], ['gargola', 4, 1.59, 4]], [['armadillo', 6, 2.4, 0], ['mapache', 10, .72, 5]], [['gargola', 9, 1.33, 0], ['mosquito', 19, .51, 4]],
+    [['rinoceronte', 7, 1.9, 0], ['garza', 3, 3.02, 3]], [['termita', 88, .12, 0], ['langosta', 10, 1.16, 4]], [['rinoceronte', 9, 2.18, 0], ['mapache', 27, .41, 5], ['gargola', 7, 1.89, 9]]] },
+  ciudad3: { dur: .895, oro: 460, olas: [
+    [['mapache', 13, .67, 0]], [['rinoceronte', 3, 3.84, 0], ['hormiga', 10, .8, 4]], [['gargola', 7, 1.49, 0], ['mapache', 14, .57, 3]], [['escorpion', 5, 2.24, 0], ['garza', 1, 4.8, 3]],
+    [['mapache', 48, .23, 0], ['langosta', 5, 1.52, 4]], [['rinoceronte', 4, 2.72, 0], ['hormiga', 10, .64, 5]], [['cocodrilo', 8, 2.25, 0], ['buitre', 6, 2, 4]], [['gargola', 15, .84, 0], ['mosquito', 25, .4, 4]],
+    [['rinoceronte', 7, 2.32, 0], ['garza', 3, 3.52, 3]], [['hormiga', 85, .15, 0], ['gargola', 13, 1.04, 4]], [['armadillo', 5, 2.24, 0], ['rinoceronte', 2, 3.52, 5]], [['rinoceronte', 12, 1.63, 0], ['mapache', 35, .32, 5], ['gargola', 11, 1.3, 9]]] },
+  ciudad4: { dur: .715, oro: 460, olas: [
+    [['mapache', 14, .64, 0]], [['rinoceronte', 3, 3.52, 0], ['mapache', 7, .8, 4]], [['gargola', 7, 1.39, 0], ['puerco', 16, .68, 3]], [['armadillo', 4, 2.72, 0], ['hormiga', 8, .72, 5]],
+    [['mosquito', 14, .4, 0], ['gargola', 3, 2.15, 4]], [['rinoceronte', 3, 2.4, 0], ['garza', 1, 4.16, 3]], [['mapache', 50, .2, 0], ['langosta', 4, 1.91, 4]], [['gargola', 11, 1.04, 0], ['lagarto', 29, .32, 4]],
+    [['rinoceronte', 7, 2.16, 0], ['ciervo', 3, 3.2, 3]], [['topo', 17, 1.07, 0], ['gargola', 9, 1.33333, 5]], [['armadillo', 8, 2.16, 0], ['mapache', 23, .42, 5]], [['rinoceronte', 9, 1.67, 0], ['gargola', 6, 1.71, 6], ['garza', 3, 2.88, 8]]] },
+  ciudad5: { dur: .78, oro: 460, olas: [
+    [['mapache', 15, .58, 0]], [['rinoceronte', 4, 3.2, 0], ['mapache', 9, .8, 4]], [['gargola', 8, 1.38, 0], ['hormiga', 16, .56, 3]], [['mapache', 43, .24, 0], ['garza', 2, 3.18, 2]],
+    [['rinoceronte', 4, 2.4, 0], ['mosquito', 8, .72, 4]], [['gargola', 15, .78, 0], ['mapache', 26, .35, 4]], [['cocodrilo', 6, 2.24, 0], ['garza', 2, 3.52, 3]], [['rinoceronte', 6, 2.16, 0], ['langosta', 3, 2.24, 5]],
+    [['hormiga', 64, .14, 0], ['gargola', 9, 1.14, 4]], [['armadillo', 10, 1.92, 0], ['gargola', 7, 1.76, 5]], [['rinoceronte', 11, 1.73, 0], ['garza', 3, 2.54, 3], ['mapache', 22, .49, 7]], [['sediento', 1, 1, 0], ['rinoceronte', 6, 2.95, 5], ['mapache', 31, .45, 7], ['gargola', 8, 1.64, 11]]] }
 };
 const DIFICULTAD = [{ name: 'Tranquila', hp: .88 }, { name: 'Normal', hp: 1.3 }, { name: 'Experta', hp: 1.44 }];
 const VIDAS = 20, ORO = 230;
@@ -190,7 +292,7 @@ const MEJORAS = {
 
 class Partida {
   constructor(D, GW, GH, diff = 1, saved, mej = {}) {
-    this.reg = MAPAS[D.id] || MAPAS.bosque; this.olas = this.reg.olas; Object.assign(this, { D, GW, GH, diff, gold: ORO + (mej.bosque > 0 ? 25 : 0), lives: VIDAS + (mej.bosque > 2 ? 3 : 0), mej, wave: 0, clear: true, over: null, T: 0, en: [], TS: [], shots: [], fx: [], queue: [], ev: [], charcos: [], abejas: [], kills: 0, n: 0, pcd: {}, caen: [], esp: 0, tropa: [] });
+    this.reg = MAPAS[D.id] || MAPAS.bosque; this.olas = this.reg.olas; Object.assign(this, { D, GW, GH, diff, gold: (this.reg.oro || ORO) + (mej.bosque > 0 ? 25 : 0), lives: VIDAS + (mej.bosque > 2 ? 3 : 0), mej, wave: 0, clear: true, over: null, T: 0, en: [], TS: [], shots: [], fx: [], queue: [], ev: [], charcos: [], abejas: [], kills: 0, n: 0, pcd: {}, caen: [], esp: 0, tropa: [] });
     this.roads = D.roads.map(smooth); this.riv = smooth(D.river); this.end = D.roads[0].at(-1);
     const a = D.roads[0][0], b = this.end, L = Math.hypot(b[0] - a[0], b[1] - a[1]); this.lanes = [...this.roads, D.vuelo ? smooth(D.vuelo) : [[a[0], a[1], 0], [b[0], b[1], L]]];
     this.max = this.lives; this.tab = {}; for (const k in TORRES) this.tab[k] = TORRES[k].lv.map(L => { L = { ...L }; MEJORAS[k].t.slice(0, mej[k] || 0).forEach(m => m[2](L)); return L; });
@@ -234,7 +336,7 @@ class Partida {
     this.queue.sort((a, b) => a.at - b.at); this.ev.push('wave'); return true;
   }
   spawn(k, lane, d = .3) { const E = ENEMIGOS[k], w = this.wave - 1, hp = E.hp * this.reg.dur * DIFICULTAD[this.diff].hp * (1 + w * .09 + w * w * .013); const e = { id: this.uid = (this.uid || 0) + 1, k, lane, d: Math.max(.1, d), hp, max: hp, goo: 0, gooF: 1, hit: 0, ven: 0, vd: 0, vf: 1, root: 0, imm: 0 }; this.en.push(e); return e; }
-  hurt(e, d, magic) { if (e.bajo) return; const a = ENEMIGOS[e.k].arm; if (e.bo2 > this.T) d *= .35; e.hp -= a && !magic ? d * a : d; }
+  hurt(e, d, magic) { if (e.bajo) return; const a = ENEMIGOS[e.k].arm; if (e.bo2 > this.T) d *= .35; if (e.rod > this.T) d *= RUEDA.entra; if (e.est > this.T) d *= .12; if (a && !magic) d *= a; if (e.esc > 0) { const k = e.escT > this.T ? Math.min(e.esc, d) : e.esc; e.esc -= k; if (e.escT > this.T) d -= k; } e.hp -= d; }
   best(t, g, skip = []) { const air = TORRES[t.k].air; let b = null; for (const e of this.en) { if (e.hp <= 0 || e.bajo || skip.includes(e) || (ENEMIGOS[e.k].fly && !air)) continue; const p = this.at(e); if (!this.dentro(p.x, p.y)) continue; if (Math.hypot(p.x - t.x, p.y - t.y) < g && (!b || this.left(e) < this.left(b))) b = e; } return b; }
   aimHongo(t, dt) {
     const L = this.st(t); t.cd -= dt; if (t.fire < 0) { if (t.cd <= 0 && this.best(t, L.range - .1)) { t.fire = 0; t.shot = false; } return; }
@@ -302,13 +404,13 @@ class Partida {
       if (E.rush) { e.rt = (e.rt ?? 2 + rnd(e.id) * E.rush) - dt; if (e.rt < 0) e.rt = E.rush; e.run = e.rt > E.rush - .7; }
       if (E.heal && (e.ht = (e.ht ?? 1.5) - dt) < 0) { e.ht = 2; const p = this.at(e); fx.push({ k: 'heal', x: p.x, y: p.y, t: 0, l: .6 }); for (const o of this.en) if (o !== e && !ENEMIGOS[o.k].boss && !(o.nocura > 0)) { const q = this.at(o); if (Math.hypot(q.x - p.x, q.y - p.y) < 1.6) o.hp = Math.min(o.max, o.hp + o.max * E.heal); } }
       if (this.especial(e, E, dt)) continue;
-      if (!this.combate(e, dt) && e.root <= 0) e.d += (e.run ? 2 : 1) * (e.furia > T ? AULLIDO.vel : 1) * E.speed * Math.min(e.goo > 0 ? e.gooF : 1, e.frio > 0 ? e.frioF : 1) * (e.ven > 0 ? e.vf : 1) * dt;
+      if (!this.combate(e, dt) && e.root <= 0) e.d += (e.run ? 2 : 1) * (e.furia > T ? AULLIDO.vel : 1) * (e.rod > T ? RUEDA.vel : 1) * E.speed * Math.min(e.goo > 0 ? e.gooF : 1, e.frio > 0 ? e.frioF : 1) * (e.ven > 0 ? e.vf : 1) * dt;
       if (!E.fly && !e.para && e.root <= 0 && (e.st = (e.st || 0) - dt) < 0) { e.st = .17; const p = this.at(e); fx.push({ k: 'dust', x: p.x + (rnd(T * 9) - .5) * .3, y: p.y + .16, vx: (rnd(T * 5) - .5) * .25, vy: -.16, t: 0, l: .65 }); } }
     this.pegajoso(dt); this.enjambre(dt);
     if (!this.over) for (const t of this.TS) this.aim(t, dt);
     for (const s of this.shots) { s.t += dt / (s.bow ? .18 : s.hielo ? .24 : .4); const k = Math.min(1, s.t); if (s.e.hp > 0 && !s.e.gone) { const p = this.body(s.e); s.tx = p.x; s.ty = p.y; } s.x = s.sx + (s.tx - s.sx) * k; s.y = s.sy + (s.ty - s.sy) * k - (s.bow || s.hielo ? 0 : Math.sin(k * Math.PI) * .45);
       if (k < 1) continue;
-      if (s.hielo) this.llegaHielo(s); else if (this.esquiva(s.e)) continue; else if (s.bow) { if (s.e.hp > 0) { this.hurt(s.e, s.L.dmg * (s.x2 ? 2 : 1) * (s.L.pierce ? 1 : ENEMIGOS[s.e.k].puas || 1), s.L.pierce); s.e.hit = .07; } if (s.x2) fx.push({ k: 'doble', x: s.tx, y: s.ty, t: 0, l: .35 }); for (let i = 0; i < 4; i++) fx.push({ k: 'chip', x: s.tx, y: s.ty, vx: Math.cos(i * 1.6) * 1.1, vy: -1 + Math.sin(i * 2.1) * .6, t: 0, l: .25 }); }
+      if (s.hielo) this.llegaHielo(s); else if (this.esquiva(s.e)) continue; else if (s.bow) { if (s.e.hp > 0) { this.hurt(s.e, s.L.dmg * (s.x2 ? 2 : 1) * (s.L.pierce ? 1 : ENEMIGOS[s.e.k].puas || ENEMIGOS[s.e.k].tapa || 1), s.L.pierce); s.e.hit = .07; } if (s.x2) fx.push({ k: 'doble', x: s.tx, y: s.ty, t: 0, l: .35 }); for (let i = 0; i < 4; i++) fx.push({ k: 'chip', x: s.tx, y: s.ty, vx: Math.cos(i * 1.6) * 1.1, vy: -1 + Math.sin(i * 2.1) * .6, t: 0, l: .25 }); }
       else { this.ev.push('splat'); for (const o of this.en) { if (ENEMIGOS[o.k].fly) continue; const q = this.body(o), l = Math.hypot(q.x - s.tx, q.y - s.ty); if (l < s.L.area) { this.hurt(o, s.L.dmg * (o === s.e ? 1 : .7)); o.goo = s.L.slowT; o.gooF = ENEMIGOS[o.k].boss ? .8 : s.L.slow; o.hit = .09; } }
         if (s.L.charco) { const g = this.suelo(s.e, s), r = s.L.area * .75, c = this.charcos.find(c => Math.hypot(c.x - g.x, c.y - g.y) < .45); if (c) Object.assign(c, { t: Math.min(c.t, .3), l: s.L.charco, r: Math.max(c.r, r), f: Math.min(c.f, s.L.pega) }); else this.charcos.push({ x: g.x, y: g.y, r, f: s.L.pega, t: 0, l: s.L.charco }); }
         if (s.L.abejas) for (let i = 0; i < s.L.abejas && this.abejas.filter(a => a.k === s.k).length < 5; i++) this.abejas.push({ k: s.k, x: s.tx, y: s.ty - .2, t: 0, l: 5, d: s.L.picada, a: i * 2.6 + T, e: null });
@@ -316,7 +418,7 @@ class Partida {
     for (const e of this.en.slice()) { const E = ENEMIGOS[e.k], p = this.body(e);
       if (e.hp <= 0) { if (e.ven > 0 && e.con) this.contagia(e); this.gold += E.gold; this.kills++; this.ev.push(E.boss ? 'boss' : 'pop'); fx.push({ k: 'cae', x: this.at(e).x, y: this.at(e).y, e: e.k, look: e.look || 1, t: 0, l: E.boss ? 2 : 1.15 }); fx.push({ k: 'gold', x: p.x, y: p.y - .3, vx: 0, vy: -.7, t: 0, l: .8, n: E.gold });
         for (let i = 0; i < 8; i++) fx.push({ k: 'puff', x: p.x, y: p.y, vx: Math.cos(i * .79) * .9 * E.size, vy: Math.sin(i * .79) * .7 - .3, t: 0, l: .5 }); for (let i = 0; i < (E.carry || 0); i++) this.spawn('rata', e.lane, e.d - .35 + i * .3); }
-      else if (this.left(e) < .8) { e.gone = true; this.lives = Math.max(0, this.lives - E.hurt); this.ev.push('leak'); fx.push({ k: 'heart', x: this.end[0], y: this.end[1] - 1.2, vx: 0, vy: -.6, t: 0, l: 1, n: E.hurt }); if (!this.lives && !this.over) { this.over = 'lost'; this.ev.push('lost'); } } }
+      else if (this.left(e) < .8) { e.gone = true; this.lives = Math.max(0, this.lives - E.hurt); if (E.roba) this.gold = Math.max(0, this.gold - E.roba); this.ev.push('leak'); fx.push({ k: 'heart', x: this.end[0], y: this.end[1] - 1.2, vx: 0, vy: -.6, t: 0, l: 1, n: E.hurt }); if (!this.lives && !this.over) { this.over = 'lost'; this.ev.push('lost'); } } }
     this.en = this.en.filter(e => e.hp > 0 && !e.gone); this.shots = this.shots.filter(s => s.t < 1);
     for (const f of fx) { f.t += dt; if (f.vx != null) { f.x += f.vx * dt; f.y += f.vy * dt; if (f.k === 'd') f.vy += 6 * dt; } } this.fx = fx.filter(f => f.t < f.l);
     if (!this.clear && !this.over && !this.queue.length && !this.en.length) { this.clear = true; if (this.wave === this.olas.length) { this.over = 'won'; this.ev.push('won'); } else { this.gold += this.bonus(); this.ev.push('clear'); } }
@@ -330,9 +432,18 @@ class Partida {
     if (E.cava) { if (e.tun == null) { e.sig = (e.sig ?? 2 + rnd(e.id) * E.cava) - dt; if (e.sig < 0 && !e.blq && e.root <= 0 && this.left(e) > 4) e.tun = T; }
       if (e.tun != null) { const q = T - e.tun; if (q < .6) return true; if (q < 2.6 && this.left(e) > 1.6) { e.bajo = true; if (e.blq) { this.suelta(e.blq); e.blq = null; } e.goo = e.root = e.frio = 0; e.d += E.speed * 1.3 * dt; return true; } if (e.bajo) { e.bajo = false; e.sube = T; } if (T - e.sube < .5) return true; e.tun = null; e.sig = E.cava; } }
     if (E.aulla) { e.sig = (e.sig ?? 4) - dt; if (e.sig < 0 && e.root <= 0) { e.sig = E.aulla; e.au = T; e.oyo = false; } if (e.au != null && T - e.au < 1.2) { if (!e.oyo && T - e.au > .5) { e.oyo = true; const p = this.at(e); this.ev.push('boss'); this.fx.push({ k: 'onda', x: p.x, y: p.y, r: AULLIDO.r, t: 0, l: .8, c: '#ff9b3a' }); for (const o of this.en) { const q = this.at(o); if (o !== e && Math.hypot(q.x - p.x, q.y - p.y) < AULLIDO.r) o.furia = T + AULLIDO.dura; } } return true; } }
-    if (E.hacha) { e.sig = (e.sig ?? 4) - dt; const p = this.at(e), S = this.tropa.filter(u => u.hp > 0 && Math.hypot(u.x - p.x, u.y - p.y) < HACHA.r), t = this.TS.map(t => [Math.hypot(t.x - p.x, t.y - p.y), t]).filter(q => q[0] < HACHA.torre).sort((a, b) => a[0] - b[0])[0];
-      if (e.sig < 0 && e.root <= 0 && (S.length || t)) { e.sig = E.hacha; e.ha = T; e.oyo = false; }
-      if (e.ha != null && T - e.ha < 1.1) { if (!e.oyo && T - e.ha > .66) { e.oyo = true; this.ev.push('golpe'); this.fx.push({ k: 'onda', x: p.x, y: p.y + .1, r: HACHA.r, t: 0, l: .6, c: '#d9c7a4' }); for (const u of S) { u.hp -= HACHA.dmg * (u.arm || 1); u.golp = .22; u.sin = 0; if (u.hp <= 0) this.muere(u); } if (t) t[1].mudo = T + HACHA.mudo; } return true; } }
+    if (E.piedra) { e.sig = (e.sig ?? 1.5 + rnd(e.id) * E.piedra) - dt; if (e.sig < 0 && this.dentro(...Object.values(this.at(e)))) { e.sig = E.piedra; e.est = T + 1.5; } if (e.est > T) return true; }
+    if (E.bebe) { if (e.beb == null && e.hp > 0 && e.hp < e.max * .4) { e.beb = T; this.ev.push('boss'); } if (e.hp > 0 && T - e.beb < 2) { e.hp = Math.min(e.max, e.hp + e.max * E.bebe / 2 * dt); return true; } }
+    if (E.zafa) { if (e.para && !e.zf) e.zf = T; if (e.zf && !e.lib) { if (T - e.zf < .55) return true; e.lib = T + 2.4; this.libera(e); } }
+    if (E.rueda) { e.sig = (e.sig ?? 2 + rnd(e.id) * E.rueda) - dt; if (e.sig < 0 && e.root <= 0 && this.left(e) > 2.5) { e.sig = E.rueda; e.rd = T; e.rod = T + RUEDA.dura; this.libera(e); } }
+    if (E.hipno) { e.sig = (e.sig ?? 4) - dt; const p = this.at(e), S = this.tropa.filter(u => u.hp > 0 && Math.hypot(u.x - p.x, u.y - p.y) < HIPNO.r); if (e.sig < 0 && e.root <= 0 && S.length) { e.sig = E.hipno; e.hi = T; e.oyo = false; }
+      if (e.hi != null && T - e.hi < 1.2) { if (!e.oyo && T - e.hi > .5) { e.oyo = true; this.ev.push('boss'); this.fx.push({ k: 'onda', x: p.x, y: p.y, r: HIPNO.r, t: 0, l: .8, c: '#ffc83a' }); for (const u of S) { u.dorm = T + HIPNO.dura; u.ruta = []; this.suelta(u); } } return true; } }
+    if (E.escudo) { e.sig = (e.sig ?? 1 + rnd(e.id) * 2) - dt; if (e.sig < 0 && e.root <= 0 && !e.para) { const p = this.at(e), S = this.en.filter(o => o !== e && o.hp > 0 && !ENEMIGOS[o.k].boss && !ENEMIGOS[o.k].escudo && !(o.esc > 0 && o.escT > T) && (q => Math.hypot(q.x - p.x, q.y - p.y) < ESCUDO.r)(this.at(o))); if (S.length) { e.sig = E.escudo; e.es = T; this.fx.push({ k: 'onda', x: p.x, y: p.y, r: ESCUDO.r, t: 0, l: .7, c: '#6fe3ea' }); for (const o of S) { o.esc = o.max * ESCUDO.parte; o.escT = T + ESCUDO.dura; } } } if (T - e.es < .7) return true; }
+    if (E.corta) { e.sig = (e.sig ?? 1 + rnd(e.id) * 3) - dt; const p = this.at(e); if (e.sig < 0 && e.root <= 0) { const t = this.TS.map(t => [Math.hypot(t.x - p.x, t.y - p.y), t]).filter(q => q[0] < CORTE.r && !(q[1].mudo > T)).sort((a, b) => a[0] - b[0])[0]; if (t) { e.sig = E.corta; e.co = T; e.oyo = false; e.tc = t[1]; } }
+      if (T - e.co < .8) { if (!e.oyo && T - e.co > .35) { e.oyo = true; e.tc.mudo = T + CORTE.mudo; this.ev.push('espada'); this.fx.push({ k: 'tajo', x: e.tc.x, y: e.tc.y - .5, m: e.tc.x > p.x ? 1 : -1, t: 0, l: .3, c: '#fff6c8' }); } return true; } }
+    if (E.hacha) { const HA = HACHA[e.k]; e.sig = (e.sig ?? 4) - dt; const p = this.at(e), S = this.tropa.filter(u => u.hp > 0 && Math.hypot(u.x - p.x, u.y - p.y) < HA.r), t = this.TS.map(t => [Math.hypot(t.x - p.x, t.y - p.y), t]).filter(q => q[0] < HA.torre).sort((a, b) => a[0] - b[0]).slice(0, HA.n);
+      if (e.sig < 0 && e.root <= 0 && (S.length || t.length)) { e.sig = E.hacha; e.ha = T; e.oyo = false; }
+      if (e.ha != null && T - e.ha < 1.1) { if (!e.oyo && T - e.ha > .66) { e.oyo = true; this.ev.push('golpe'); this.fx.push({ k: 'onda', x: p.x, y: p.y + .1, r: HA.r, t: 0, l: .6, c: HA.c }); for (const u of S) { u.hp -= HA.dmg * (u.arm || 1); u.golp = .22; u.sin = 0; if (u.hp <= 0) this.muere(u); } for (const q of t) q[1].mudo = T + HA.mudo; } return true; } }
     return false;
   }
   get stars() { const p = this.max - this.lives; return p <= 2 ? 3 : p <= 10 ? 2 : 1; }
@@ -358,8 +469,9 @@ Object.assign(Partida.prototype, {
   golpe() { const h = this.heroe, G = HEROE.golpe; if (this.over || h.hp <= 0 || h.esp >= 0 || (this.pcd.golpe || 0) > 0) return false; this.pcd.golpe = G.wait * (this.mej.heroe > 2 ? .8 : 1); h.esp = 0; h.dio = false; h.ruta = []; h.hx = h.x; h.hy = h.y; return true; },
   reune(t, x, y) { const [a, b, m] = this.cercaCamino(x, y); if (m > 1 || Math.hypot(a - t.x, b - t.y) > this.st(t).range) return false; t.meta = [+a.toFixed(2), +b.toFixed(2)]; for (const u of this.tropa) if (u.t === t) { this.suelta(u); u.orden = true; } return true; },
   suelta(u) { const e = u.e; u.e = null; if (e && e.blq === u) { e.blq = this.tropa.find(o => o !== u && o.hp > 0 && o.e === e) || null; } },
+  libera(e) { for (const u of this.tropa) if (u.e === e) u.e = null; e.blq = null; e.para = false; },
   // busca a quién frenar cerca de su puesto: primero a los que andan sueltos
-  busca(u, r) { let b = null, bs = 1e9; for (const e of this.en) { if (e.hp <= 0 || e.gone || e.bajo || ENEMIGOS[e.k].fly || this.left(e) < 1.1) continue; const p = this.at(e); if (!this.dentro(p.x, p.y, .4) || Math.hypot(p.x - u.hx, p.y - u.hy) > r) continue; const s = (e.blq ? 50 : 0) + Math.hypot(p.x - u.x, p.y - u.y) - (ENEMIGOS[e.k].boss ? 1 : 0); if (s < bs) { bs = s; b = e; } } return b; },
+  busca(u, r) { let b = null, bs = 1e9; for (const e of this.en) { if (e.hp <= 0 || e.gone || e.bajo || e.lib > this.T || e.rod > this.T || ENEMIGOS[e.k].fly || this.left(e) < 1.1) continue; const p = this.at(e); if (!this.dentro(p.x, p.y, .4) || Math.hypot(p.x - u.hx, p.y - u.hy) > r) continue; const s = (e.blq ? 50 : 0) + Math.hypot(p.x - u.x, p.y - u.y) - (ENEMIGOS[e.k].boss ? 1 : 0); if (s < bs) { bs = s; b = e; } } return b; },
   anda(u, x, y, v, dt) { const dx = x - u.x, dy = y - u.y, l = Math.hypot(dx, dy); if (l < .03) return true; const s = Math.min(l, v * dt); u.x += dx / l * s; u.y += dy / l * s; u.paso += s; u.mov = true; if (Math.abs(dx) > .03) u.look = dx > 0 ? 1 : -1; u.fila = Math.abs(dx) * (u.fila ? .85 : 1.2) > Math.abs(dy) ? 0 : dy > 0 ? 1 : 2; return l - s < .03; },
   aturde(e, t, hielo) { if (e.imm > 0) return; e.root = ENEMIGOS[e.k].boss ? t * .35 : t; e.imm = 2.5; if (hielo) e.hielo = this.T + e.root; },
   patrulla(dt) {
@@ -370,6 +482,7 @@ Object.assign(Partida.prototype, {
     for (const u of this.tropa) {
       u.cd -= dt; u.golp -= dt; u.at += dt; u.sin += dt; u.mov = false; const H = u === h;
       if (u.hp <= 0) { if (H && (u.muerto -= dt) <= 0) { u.hp = u.max; u.e = null; u.ruta = []; u.at = 9; this.dust(u); } continue; }
+      if (u.dorm > this.T) { u.at = 9; u.pega = false; continue; }
       if (u.sin > 2 && u.hp < u.max) u.hp = Math.min(u.max, u.hp + u.max * (H ? .07 : .09) * dt);
       if (u.esp >= 0) { u.esp += dt; if (!u.dio && u.esp > .62) { u.dio = true; const G = HEROE.golpe; this.ev.push('golpe'); this.fx.push({ k: 'onda', x: u.x, y: u.y + .1, r: G.r, t: 0, l: .6, c: '#ffd347' }); for (const e of this.en) { if (ENEMIGOS[e.k].fly) continue; const p = this.at(e); if (Math.hypot(p.x - u.x, p.y - u.y) < G.r) { this.hurt(e, G.dmg * (1 + w * .13)); e.hit = .09; this.aturde(e, G.aturde); } } for (let i = 0; i < G.abejas; i++) this.abejas.push({ k: u, x: u.x, y: u.y - .5, t: 0, l: 6, d: G.picada * (1 + w * .12), a: i * 1.6 + this.T, e: null }); } if (u.esp > 1) u.esp = -1; continue; }
       if (u.ruta.length) { u.e && this.suelta(u); const [x, y] = u.ruta[0]; if (this.anda(u, x, y, HEROE.speed, dt)) u.ruta.shift(); continue; }
