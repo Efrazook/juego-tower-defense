@@ -1,6 +1,6 @@
 // Interfaz: botones, toques, sonido, guardado y bucle principal.
 const $ = i => document.getElementById(i), cv = $('c'), raw = false; let c = cv.getContext('2d');
-const TITULO = 'Defensa del bosque', CLAVE = 'torres-bosque-2';
+const CLAVE = 'torres-bosque-2';
 const img = s => { const i = new Image(); i.src = s; return i; };
 const GW = 26, FONDO = {}, fondoDe = k => FONDO[k] ||= img(DATA[k].pinta ? 'arte/m_' + k + '.webp' : 'data:image/webp;base64,' + DATA[k].img); let GH = 13;
 let mapaId = 'bosque', D = DATA.bosque, MAP = fondoDe('bosque');

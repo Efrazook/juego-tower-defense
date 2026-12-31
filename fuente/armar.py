@@ -13,5 +13,7 @@ ui={n:b(f'p_{n}.webp' if n in('golpe','libro','mover') else f'u_{n}.webp') for n
 js=t('reglas.js').split("if (typeof module")[0]+'const DATA='+data+',IMGS='+imgs+',TDIB='+dib+',FILAS='+filas+',MEDS='+meds+',UIS='+json.dumps({k:ui[k] for k in('bandera','punto','construir','heroe','golpe','libro','mover')}|{'calavera':ui['oleada']})+',HOJAS='+hojas+';\n'+t('principal.js').replace('/*DIBUJO*/',t('dibujo.js')).replace('/*MUNDO*/',t('mundo.js').replace('/*ISLAS*/',t('islas.js')))
 shop=''.join(f'<button id="{k}"><img alt="" src="data:image/webp;base64,{b("ic_"+k+".webp")}"><span>{n}<span class="cost">{p}</span></span></button>' for k,i,n,p in(('flecha','i2','Flechas',70),('canon','i1','Miel',100),('hongo','i3','Hongo',90),('cristal','i4','Cristal',140),('cuartel','','Cuartel',70),('hielo','','Hielo',100),('arbol','','Árbol',110)))
 h=t('base.html')
+NOMBRE=('The Last','Seed');BAJADA='Tower Defense' # nombre del juego en dos líneas y bajada: cambiarlos solo aquí
+h=h.replace('@NOMBRE@',' '.join(NOMBRE)).replace('@NOMBREBR@','<br>'.join(NOMBRE)+'<small>'+BAJADA+'</small>')
 for k in ui: h=h.replace('@U_'+k+'@','data:image/webp;base64,'+ui[k])
 open('index.html','w',encoding='utf-8').write(h.replace('@FONT@',b('lilita.woff2')).replace('@SHOP@',shop).replace('@JS@',js))
