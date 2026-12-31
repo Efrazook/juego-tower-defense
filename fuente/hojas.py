@@ -6,7 +6,7 @@ n,f,alto=sys.argv[1],sys.argv[2],float(sys.argv[3])
 # orden de cuadros por fila: alterna las patas y salta los cuadros con fallas
 N=[0,1,2,3,4,5]
 ORD=dict(rata=[[0,5,2,3,5,2],[2,3,4,1,5,0],[0,3,2,1,5,4]],oso=[[0,1,2,3,4,2],[0,3,4,1,2,1],[3,1,4,5,4,1]],sapo=[N,[3,1,0,2,4,5],[0,3,4,1,2,1]],ciervo=[N,[0,4,3,1,5,2],[0,3,5,2,1,4],[0,1,2,2,1,5]],
- escarabajo=[[0,2,3,5,4,1],[0,4,3,1,5,2],[0,1,4,2,5,3]],jabali=[[0,4,3,2,3,4],[0,2,4,1,3,5],[0]*6],rey=[[0,1,4,5,3,2],[0,5,2,3,4,3],[0,3,2,4,1,4]]).get(n,[N]*3)
+ escarabajo=[[0,2,3,5,4,1],[0,4,3,1,5,2],[0,1,4,2,5,3]],jabali=[[0,4,3,2,3,4],[0,2,4,1,3,5],[0]*6],puerco=[[0,2,1,4,3,2],N,N,N,[0,1,2,3,3,0]],lobo=[[0,2,3,4,5,3],N,[0,1,5,2,3,4]],termita=[N,N,[0,2,3,5,3,2]],avispa=[N,N,[0,3,4,5,4,3]],rey=[[0,1,4,5,3,2],[0,5,2,3,4,3],[0,3,2,4,1,4]]).get(n,[N]*3)
 ORD+= [N]*(6-len(ORD))
 a=np.array(Image.open(f).convert('RGB')).astype(float);H=a.shape[0];s=H/6
 R,G,B=a[...,0],a[...,1],a[...,2];m=np.minimum(R,B);ex=m-G
@@ -14,6 +14,8 @@ R,G,B=a[...,0],a[...,1],a[...,2];m=np.minimum(R,B);ex=m-G
 w=np.where(ex>6,np.clip((m-.8*G)/255,0,1),0)*np.clip((ex-6)/14,0,1);al=1-w
 c=np.clip((a-(1-al[...,None])*np.array([255,0,255.]))/np.maximum(al[...,None],.1),0,255)
 t=np.clip(np.minimum(c[...,0],c[...,2])-c[...,1],0,None)*(al<.97);c[...,0]-=t;c[...,2]-=t
+if n in('puerco','lobo'): # patas de atrás moradas: al café del cuerpo
+    p=(c[...,2]>c[...,1]-1)&(c[...,0]<150);g=c.mean(-1);c=np.where(p[...,None],g[...,None]*np.array([1.16,1.0,.78]),c)
 yy=np.arange(H)[:,None]/s;xx=np.arange(H)[None,:]/s;viva=yy<5
 # partes lejanas semitransparentes: opacas, con el color del cuerpo; el metal queda gris
 L=c.mean(-1);cu=(al==1)&(L>40)&(L<150);hue=np.median(c[cu],0);hue/=hue.mean()
@@ -62,14 +64,14 @@ for r in range(3):
     R_=[]
     for k in range(6):
         R_.append(Q[k])
-        for j in range(1,M): R_.append(Q[k] if n=='cuervo' and r==0 and k==4 else medio(Q[k],Q[(k+1)%6],j/M))
+        for j in range(1,M): R_.append(Q[k] if n=='murcielago' or n=='cuervo' and r==0 and k==4 else medio(Q[k],Q[(k+1)%6],j/M))
     C[r]=R_
 for r in range(3,6): C[r]=[pre(q) for q in C[r]]
 AL=[[q[...,3]>100 for q in r] for r in C];U=np.any([q for r in AL for q in r],0)
 ys=np.where(U.any(1))[0];xs=np.where(U.any(0))[0]
 x0,x1,y0,y1=max(0,xs.min()-4),min(P,xs.max()+5),max(0,ys.min()-4),min(P,ys.max()+5)
 pie=float(np.median([np.where(q.any(1))[0].max() for r in AL[:3] for q in r]));top=float(np.median([np.where(q.any(1))[0].min() for q in AL[0]]))
-e=alto*(96 if n=='rey' else 104)/(pie-top);W,Hh=round((x1-x0)*e),round((y1-y0)*e)
+e=alto*(96 if n in('rey','lobo','talador') else 104)/(pie-top);W,Hh=round((x1-x0)*e),round((y1-y0)*e)
 # celdas en orden: tres caminatas de 6*M y luego especial, golpe y derrota de 6; 9 por fila
 todo=[q for r in C for q in r];COL=9;O=Image.new('RGBA',(COL*W,-(-len(todo)//COL)*Hh))
 for i,q in enumerate(todo):
@@ -77,6 +79,6 @@ for i,q in enumerate(todo):
     p=np.dstack([np.array(Image.fromarray(q[...,j].astype('float32')).resize((W,Hh),Image.LANCZOS)) for j in range(4)]).clip(0,255);p[...,:3]=np.minimum(p[...,:3]*255/np.maximum(p[...,3:],1),255)
     O.paste(Image.fromarray(p.astype('uint8'),'RGBA'),(i%COL*W,i//COL*Hh))
 O.save('../juego/e_'+n+'.webp',quality=70,method=6)
-cx=[round((float(np.mean([np.where(q[:int(P*.6)])[1].mean() if r<5 else np.where(q)[1].mean() for q in AL[r]]))-x0)*e,1) for r in range(6)]
+cx=[round((float(np.mean([np.where(q[:int(P*.6)])[1].mean() if r<5 and q[:int(P*.6)].sum()>400 else np.where(q)[1].mean() for q in AL[r]]))-x0)*e,1) for r in range(6)]
 json.dump(dict(w=W,h=Hh,pie=round((pie-y0)*e,1),cx=cx,alto=alto,px=round((pie-top)*e,1),m=6*M),open('../juego/e_'+n+'.json','w'))
 v=Image.new('RGBA',O.size,(110,160,80,255));v.alpha_composite(O);v.convert('RGB').save(n+'_v.png')

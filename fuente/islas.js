@@ -2,7 +2,7 @@
 // Cada isla es un capítulo de cinco mapas. mapas = nombres de los que ya se pueden jugar.
 const LUGARES = [
   { id: 'bosque', n: 'El bosque', col: [98, 150, 62], tierra: [168, 116, 70], mapas: ['La entrada del bosque', 'Primeras hojas amarillas', 'Mitad verde, mitad dorado', 'Casi todo dorado', 'Claro del Rey Astado'] },
-  { id: 'seco', n: 'Bosque seco', col: [178, 148, 70], tierra: [160, 106, 62] }, { id: 'nada', n: 'Bosque sin nada', col: [142, 124, 102], tierra: [112, 88, 72] }, { id: 'desierto', n: 'El desierto', col: [230, 196, 124], tierra: [204, 150, 84] },
+  { id: 'seco', n: 'Bosque seco', col: [178, 148, 70], tierra: [160, 106, 62], mapas: ['Donde termina el verde', 'Las hojas se caen', 'Primeros troncos cortados', 'Humo y ceniza', 'Guarida del Gran Lobo'] }, { id: 'nada', n: 'Bosque sin nada', col: [142, 124, 102], tierra: [112, 88, 72], mapas: ['El bosque caído', 'Viento y polvo', 'La primera arena', 'Dunas entre troncos', 'Campamento de El Talador'] }, { id: 'desierto', n: 'El desierto', col: [230, 196, 124], tierra: [204, 150, 84] },
   { id: 'humedo', n: 'Desierto húmedo', col: [170, 186, 104], tierra: [190, 142, 86] }, { id: 'total', n: 'Desierto total', col: [220, 146, 84], tierra: [178, 96, 56] }, { id: 'ciudad', n: 'La ciudad', col: [134, 142, 150], tierra: [112, 112, 122] }].map((L, i) => ({ ...L, x: .78 + i * 1.3, y: i % 2 ? .45 : .52 }));
 const MW = 9.35; // largo del mar, en altos de pantalla
 const NI = 7, NJ = 5, CASILLA = .11; // casillas de cada isla y medio ancho de una, en altos de pantalla
