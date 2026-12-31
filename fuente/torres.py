@@ -12,6 +12,7 @@ K=2688/2000
 # archivo, fondo verde, [(centro x, plataforma y)] en la escala de 2000 px, base y
 L=dict(flecha=('7f270a48-Gemini_Generated_Image_bc3ece095f7c14a2.jpeg',0,[(262,806),(720,606),(1200,338),(1712,232)]),
  hongo=('2b8ca485-Gemini_Generated_Image_e571ae7a5d63eb20__1_.jpeg',1,[(254,772),(685,592),(1167,332),(1696,234)]),
+ cristal=('1db548db-Gemini_Generated_Image_e571ae7a5d63eb20__3_.jpeg',0,[(243,828),(714,628),(1187,334),(1707,228)]),
  canon=('4c6b17e5-Gemini_Generated_Image_e571ae7a5d63eb20.jpeg',0,[(228,852),(638,642),(1086,408),(1642,212)]))
 ALTO4=3.05;PX=205 # casillas que mide el nivel 4 y pixeles por casilla
 FIG=dict(flecha=('arquero_s',1.85,160,303),canon=('canon_s',1.7,158,294),hongo=('hongo',1.7,160,300),cristal=('cristal',1.35,160,279));FE=[.74,.9,1.08,1.3]
@@ -20,7 +21,7 @@ def icono(k,n,im,cx,piso):  # im a PX por casilla
     f,s,px,py=FIG[k];s=s*2.5/1422*FE[n]*PX;o=Image.new('RGBA',(520,900));o.alpha_composite(im,(260-int(cx),890-im.height));q=Image.open(f+'.webp').convert('RGBA').crop((0,0,192,192)).resize((int(322*s),)*2,Image.LANCZOS)
     o.alpha_composite(q,(int(260-px*s),int(890-piso-py*s-(20*2.5/1422*PX if k=='cristal' else 0))));return o
 row=0
-for k,v in list(L.items())+[('cristal',None)]:
+for k,v in L.items():
     out[k]=[]
     if v:
         im=key2(v[0],bool(v[1]));a=np.array(im)[...,3];lb,m=nd.label(nd.binary_dilation(a>60,iterations=9));sz=nd.sum(a>60,lb,range(1,m+1));big=np.argsort(sz)[::-1][:4]+1;big=sorted(big,key=lambda i:np.where(lb==i)[1].mean());h4=None;P=[]

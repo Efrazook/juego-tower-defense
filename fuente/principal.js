@@ -5,6 +5,7 @@ const img = s => { const i = new Image(); i.src = s; return i; };
 const D = DATA, GW = 26, GH = 13;
 const MAP = img('data:image/webp;base64,' + D.img), [CN, AR, HG, CR, OB] = IMGS.map(s => img('data:image/webp;base64,' + s));
 const HOJA = Object.fromEntries(Object.entries(HOJAS).map(([k, h]) => [k, img('data:image/webp;base64,' + h.img)]));
+const MED = Object.fromEntries(Object.entries(MEDS).map(([k, s]) => [k, img('data:image/webp;base64,' + s)]));
 const BODY = Object.fromEntries(Object.entries(TDIB).map(([k, v]) => [k, v.map(s => img('data:image/webp;base64,' + s))]));
 const ROADS = D.roads.map(smooth), RIV = smooth(D.river), END = D.roads[0].at(-1);
 let J = new Partida(D, GW, GH), T = 0, en = [], TS = [], shots = [], fx = [], ghost = null, sel = null, kind = null, spot = null, pick = null, poder = null, diff = 1, speed = 1, pause = false, playing = false, saved = null, mute = false;
@@ -69,17 +70,17 @@ function aro() {
   box.hidden = !on; tip.hidden = true; if (!on) return;
   const Y = ponAro()[1];
   if (nuevo) { box.style.animation = 'none'; box.offsetWidth; box.style.animation = ''; }
-  const star = q => sv('<path d="M12 2l3 7 7 .5-5.5 4.5 2 7-6.5-4-6.5 4 2-7L2 9.5 9 9z" fill="' + q + '" stroke="none"/>'), its = [];
+  const its = [];
   if (sel) { const Q = TORRES[sel.k], o = J.options(sel);
-    o.forEach((to, i) => { const N = Q.lv[to]; its.push({ id: 'up' + i, v: to, x: o.length === 1 ? 0 : i ? 50 : -50, y: o.length === 1 ? -64 : -44, ic: to < 3 ? sv('<path d="M12 21V5M5 11l7-7 7 7" stroke="#a6ea6f" stroke-width="4"/>') : star(to === 4 ? '#8fe3ff' : '#ffd347'), n: N.cost, poor: J.gold < N.cost, t: N.name || Q.name + ' nivel ' + (to + 1), d: (N.info ? N.info[0].toUpperCase() + N.info.slice(1) + '. ' : '') + sube(sel, to) }); });
+    o.forEach((to, i) => { const N = Q.lv[to]; its.push({ id: 'up' + i, v: to, x: o.length === 1 ? 0 : i ? 52 : -52, y: o.length === 1 ? -64 : -46, ic: to < 3 ? sv('<path d="M12 21V5M5 11l7-7 7 7" stroke="#a6ea6f" stroke-width="4"/>') : '<img alt="" src="' + MED[sel.k + to].src + '">', med: to > 2, n: N.cost, poor: J.gold < N.cost, t: N.name || Q.name + ' nivel ' + (to + 1), d: (q => q ? q[0].toUpperCase() + q.slice(1) + '. ' : '')(to === 2 ? Q.n3 : N.info) + sube(sel, to) }); });
     its.push({ id: 'sell', v: 'sell', x: 0, y: 64, ic: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#c98a1e"/><circle cx="11" cy="11" r="8.5" fill="#ffd04d"/></svg>', n: '+' + J.value(sel), t: sel.fresh ? 'Deshacer' : 'Vender', d: sel.fresh ? 'Te devuelve todas las monedas.' : 'Te devuelve ' + J.value(sel) + ' monedas.' });
     if (pick == null) { const L = J.st(sel); tip.innerHTML = '<b></b><span></span>'; tip.firstChild.textContent = Q.name + (L.name ? ': ' + L.name : ', nivel ' + (sel.lv + 1)); tip.lastChild.textContent = o.length ? 'Toca una opción para ver qué hace.' : 'Ya está en su mejora máxima.'; tip.hidden = false; }
   } else Object.keys(TORRES).forEach((k, i) => { const Q = TORRES[k], n = Q.lv[0].cost; its.push({ id: 'c_' + k, v: k, x: i % 2 ? 50 : -50, y: i < 2 ? -46 : 46, ic: '<img alt="" src="' + $(k).firstElementChild.src + '">', n, poor: J.gold < n, t: Q.name, d: Q.info }); });
   const foco = box.contains(document.activeElement) && document.activeElement.id;
-  box.replaceChildren(...its.map(q => { const b = document.createElement('button'), ya = pick === q.v; b.id = q.id; b.style.left = q.x + 'px'; b.style.top = q.y + 'px'; b.innerHTML = (ya && !q.poor ? sv('<path d="M4 13l5 6L20 5" stroke-width="4"/>') : q.ic) + '<span class="cost">' + q.n + '</span>'; b.className = (q.poor ? 'poor ' : '') + (ya && !q.poor ? 'si' : ''); b.ariaLabel = q.t + ', ' + q.n + '. ' + q.d + (ya ? ' Toca otra vez para confirmar.' : ''); b.onclick = () => elegir(q.v); return b; }));
+  box.replaceChildren(...its.map(q => { const b = document.createElement('button'), ya = pick === q.v; b.id = q.id; b.style.left = q.x + 'px'; b.style.top = q.y + 'px'; b.innerHTML = (q.med ? q.ic + (ya && !q.poor ? '<i>' + sv('<path d="M4 13l5 6L20 5" stroke-width="5"/>') + '</i>' : '') : ya && !q.poor ? sv('<path d="M4 13l5 6L20 5" stroke-width="4"/>') : q.ic) + '<span class="cost">' + q.n + '</span>'; b.className = (q.med ? 'med ' : '') + (q.poor ? 'poor ' : '') + (ya && !q.poor ? 'si' : ''); b.ariaLabel = q.t + ', ' + q.n + '. ' + q.d + (ya ? ' Toca otra vez para confirmar.' : ''); b.onclick = () => elegir(q.v); return b; }));
   if (foco) $(foco)?.focus({ preventScroll: true });
   const q = its.find(q => q.v === pick); if (q) { tip.innerHTML = '<b></b><span></span>'; tip.firstChild.textContent = q.t; tip.lastChild.textContent = q.d + (q.poor ? ' Te faltan ' + (q.n - J.gold) + ' monedas.' : ' Toca otra vez para confirmar.'); tip.hidden = false; }
-  if (Y > VH * .5) { tip.style.top = '10px'; tip.style.bottom = 'auto'; } else { tip.style.bottom = '10px'; tip.style.top = 'auto'; }
+  tip.className = Y > VH * .5 ? '' : 'aba'; if (Y > VH * .5) { tip.style.top = '10px'; tip.style.bottom = 'auto'; } else { tip.style.bottom = '10px'; tip.style.top = 'auto'; }
 }
 // los botones que van pegados al mapa siguen a la cámara; la calavera y el aviso del brote se quedan en el borde si su lugar no se ve
 const lugarAro = () => { const o = sel || spot; return [Math.max(96, Math.min(VW - 96, px(o.x))), Math.max(98, Math.min(VH - 100, py(o.y - (sel ? alto(sel) * .4 : 0))))]; };
@@ -194,4 +195,4 @@ function loop(t) {
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ v: 2, saved, diff }));
 const start = d => { talla(); saved = d?.v === 2 && d.saved || load(); try { localStorage.removeItem('torres-bosque-1'); } catch { } if (d?.diff != null) diff = d.diff; mapa(); };
 window.__t = { ENEMIGOS, HOJAS, get J() { return J; }, step, draw, tap, begin, mapa, prog, mundo, GW, GH, cam, D, pant: (x, y) => { const a = px(x), b = py(y); return girado ? [VH - b, a] : [a, b]; }, talla, set sel(t) { cerrar(); sel = t; ui(); }, get tuto() { return tuto; } };
-Promise.all([MAP, ...Object.values(BODY).flat(), CN, AR, HG, CR, OB, ...Object.values(HOJA)].map(i => i.decode()).concat(document.fonts?.load('20px Lilita').catch(() => 0))).then(() => { hot?.ready ? hot.ready(start) : start(); requestAnimationFrame(t => { last = t; loop(t); }); });
+Promise.all([MAP, ...Object.values(BODY).flat(), ...Object.values(MED), CN, AR, HG, CR, OB, ...Object.values(HOJA)].map(i => i.decode()).concat(document.fonts?.load('20px Lilita').catch(() => 0))).then(() => { hot?.ready ? hot.ready(start) : start(); requestAnimationFrame(t => { last = t; loop(t); }); });
