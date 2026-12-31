@@ -82,19 +82,19 @@ const OLEADAS = [
 // Cada mapa: sus oleadas y dur, cuánto más aguantan los enemigos. El jefe sale en el quinto mapa de cada capítulo.
 const MAPAS = {
   bosque: { olas: OLEADAS, dur: 1 },
-  bosque2: { dur: 1.04, olas: [
-    [['jabali', 10, 1, 0]], [['rata', 16, .6, 0]], [['jabali', 10, .8, 0], ['cuervo', 4, 1.4, 4]], [['escarabajo', 8, 1.2, 0], ['rata', 12, .5, 4]],
-    [['sapo', 4, 2.4, 0], ['jabali', 12, .7, 3]], [['cuervo', 8, 1, 0], ['ciervo', 2, 3, 3]], [['escarabajo', 14, .8, 0], ['ciervo', 3, 3, 3]], [['oso', 4, 3, 0], ['cuervo', 10, .8, 4]],
-    [['rata', 34, .3, 0], ['sapo', 6, 1.7, 3]], [['escarabajo', 18, .6, 0], ['ciervo', 5, 2.4, 2], ['cuervo', 10, .8, 6]], [['oso', 8, 1.9, 0], ['jabali', 24, .5, 4], ['cuervo', 14, .7, 8]]] },
+  bosque2: { dur: .82, olas: [
+    [['jabali', 10, 1, 0]], [['rata', 16, .6, 0]], [['jabali', 10, .8, 0], ['cuervo', 2, 1.8, 4]], [['escarabajo', 8, 1.2, 0], ['rata', 12, .5, 4]],
+    [['sapo', 4, 2.4, 0], ['jabali', 12, .7, 3]], [['cuervo', 4, 1.5, 0], ['jabali', 8, .9, 3]], [['escarabajo', 9, 1, 0], ['ciervo', 2, 3, 3]], [['oso', 3, 3.2, 0], ['cuervo', 5, 1.3, 4]],
+    [['rata', 34, .3, 0], ['sapo', 6, 1.7, 3]], [['escarabajo', 11, .85, 0], ['ciervo', 2, 3, 2], ['cuervo', 5, 1.3, 6]], [['oso', 5, 2.4, 0], ['jabali', 16, .65, 4], ['cuervo', 6, 1.2, 8]]] },
   bosque3: { dur: .95, olas: [
     [['jabali', 12, .9, 0]], [['escarabajo', 7, 1.2, 0]], [['rata', 20, .45, 0], ['jabali', 8, .9, 5]], [['cuervo', 9, 1, 0], ['escarabajo', 6, 1.2, 3]],
     [['sapo', 6, 1.9, 0], ['ciervo', 2, 3, 3]], [['oso', 3, 3, 0], ['jabali', 16, .6, 3]], [['cuervo', 9, 1, 0], ['rata', 18, .45, 4]], [['escarabajo', 18, .7, 0], ['ciervo', 4, 2.6, 2]],
     [['oso', 6, 2.2, 0], ['sapo', 6, 1.9, 4]], [['cuervo', 13, .8, 0], ['escarabajo', 14, .7, 4]], [['oso', 9, 1.8, 0], ['ciervo', 5, 2.4, 3], ['rata', 36, .3, 6]]] },
-  bosque4: { dur: 1.06, olas: [
+  bosque4: { dur: .92, olas: [
     [['rata', 18, .6, 0]], [['jabali', 14, .8, 0], ['escarabajo', 3, 2, 5]], [['cuervo', 5, 1.4, 0], ['rata', 10, .6, 3]], [['escarabajo', 12, .9, 0], ['ciervo', 2, 3, 3]],
     [['oso', 3, 3, 0], ['cuervo', 8, .9, 3]], [['sapo', 8, 1.6, 0], ['jabali', 14, .6, 3]], [['escarabajo', 18, .65, 0], ['cuervo', 7, 1, 5]], [['oso', 6, 2.2, 0], ['ciervo', 4, 2.6, 2]],
     [['rata', 44, .26, 0], ['cuervo', 10, .9, 4]], [['sapo', 10, 1.4, 0], ['escarabajo', 16, .7, 4]], [['oso', 8, 1.9, 0], ['cuervo', 12, .8, 4]], [['oso', 10, 1.6, 0], ['ciervo', 6, 2, 3], ['escarabajo', 20, .6, 6]]] },
-  bosque5: { dur: 1.15, olas: [
+  bosque5: { dur: 1.08, olas: [
     [['jabali', 14, .8, 0]], [['escarabajo', 9, 1, 0], ['rata', 10, .6, 3]], [['cuervo', 6, 1.3, 0], ['jabali', 10, .7, 3]], [['sapo', 6, 1.9, 0], ['ciervo', 2, 3, 3]],
     [['oso', 4, 2.6, 0], ['escarabajo', 8, 1, 3]], [['cuervo', 9, 1, 0], ['rata', 20, .4, 3]], [['escarabajo', 20, .6, 0], ['ciervo', 4, 2.6, 2]], [['oso', 7, 2, 0], ['cuervo', 9, 1, 4]],
     [['sapo', 11, 1.3, 0], ['jabali', 24, .45, 3]], [['oso', 8, 1.8, 0], ['escarabajo', 18, .6, 4], ['ciervo', 4, 2.6, 5]], [['cuervo', 15, .7, 0], ['rata', 40, .28, 3]],
@@ -110,15 +110,15 @@ const rnd = i => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v -
 
 // Geometría de los dibujos, porque los disparos salen de la boca del cañón o de la punta de la flecha
 const u = 2.5 / 1422, CS = 1.7 * u, PV = [130, 165], AS = 1.85 * u;
-const MUZ = [null, [262, 118], [258, 198], [228, 214], [255, 92], [235, 75]], TIP = [null, [289, 130], [282, 192], [170, 284], [289, 98], [160, 10]];
+const MUZ = [null, [262, 118], [258, 198], [228, 214], [255, 92], [235, 75], [159, 206], [159, 42]], TIP = [null, [289, 130], [282, 192], [170, 284], [289, 98], [160, 10]];
 // La torre crece con el nivel. CUERPO viene de torres.py: ancho, alto, centro y altura de la plataforma del dibujo, en casillas. FIG: tamaño del personaje de arriba. SUELO: cuánto baja la base desde el centro del punto.
-const CUERPO = {"flecha": [[1.151, 1.112, 0.566, 0.748], [1.21, 1.727, 0.605, 1.379], [1.439, 2.615, 0.724, 2.254], [1.688, 3.049, 0.85, 2.594]], "hongo": [[0.941, 1.166, 0.475, 0.865], [1.137, 1.756, 0.571, 1.434], [1.424, 2.634, 0.712, 2.284], [1.629, 3.049, 0.822, 2.64]], "cristal": [[1.293, 1.005, 0.648, 0.675], [1.293, 1.663, 0.645, 1.311], [1.322, 2.6, 0.661, 2.244], [1.624, 3.049, 0.812, 2.596]], "canon": [[0.956, 0.927, 0.477, 0.637], [1.088, 1.541, 0.546, 1.261], [1.068, 2.263, 0.533, 1.959], [1.859, 3.049, 0.931, 2.606]], "cuartel": [[0.976, 0.961, 0.488, 0], [1.298, 1.38, 0.649, 0], [1.8, 1.815, 0.9, 0], [2.249, 2.346, 1.124, 0]], "hielo": [[0.698, 1.049, 0.343, 0.877], [1.005, 1.649, 0.494, 1.378], [1.361, 2.449, 0.667, 2.045], [1.693, 3.049, 0.831, 2.546]], "arbol": [[0.989, 1.15, 0.494, 0], [1.462, 1.7, 0.731, 0], [2.021, 2.35, 1.01, 0], [2.623, 3.05, 1.311, 0]]};
+const CUERPO = {"flecha": [[1.151, 1.112, 0.566, 0.748], [1.21, 1.727, 0.605, 1.379], [1.439, 2.615, 0.724, 2.254], [1.688, 3.049, 0.85, 2.594]], "hongo": [[0.941, 1.166, 0.475, 0.865], [1.137, 1.756, 0.571, 1.434], [1.424, 2.634, 0.712, 2.284], [1.629, 3.049, 0.822, 2.64]], "cristal": [[1.293, 1.005, 0.648, 0.675], [1.293, 1.663, 0.645, 1.311], [1.322, 2.6, 0.661, 2.244], [1.624, 3.049, 0.812, 2.596]], "canon": [[0.956, 0.927, 0.477, 0.637], [1.088, 1.541, 0.546, 1.261], [1.068, 2.263, 0.533, 1.959], [1.859, 3.049, 0.931, 2.606]], "cuartel": [[0.976, 0.961, 0.488, 0], [1.298, 1.38, 0.649, 0], [1.8, 1.815, 0.9, 0], [2.249, 2.346, 1.124, 0]], "hielo": [[1.4, 0.995, 0.71, 0.691], [1.449, 1.737, 0.711, 1.429], [1.454, 2.62, 0.733, 2.258], [1.615, 3.049, 0.805, 2.682]], "arbol": [[0.888, 1.15, 0.444, 0], [1.429, 1.75, 0.715, 0], [1.776, 2.4, 0.888, 0], [2.083, 3.1, 1.041, 0]]};
 const FIG = [.74, .9, 1.08, 1.3], SUELO = [.2, .26, .32, .34];
 const nv = t => Math.min(3, t.lv || 0), alto = t => CUERPO[t.k][nv(t)][1], fg = t => FIG[nv(t)], piso = t => t.y + SUELO[nv(t)] - CUERPO[t.k][nv(t)][3];
 const ax = (t, p, f) => t.x + (p[0] - 160) * AS * fg(t) * f, ay = (t, p) => piso(t) + (p[1] - 303) * AS * fg(t);
 const wx = (t, p, f) => t.x + (p[0] - 158) * CS * fg(t) * f, by0 = piso, wy = (t, p) => by0(t) + (p[1] - 294) * CS * fg(t);
 const CRY = t => ({ x: t.x, y: piso(t) - 180 * u * fg(t) });
-const rowFor = (a, cur, k) => { const lim = k === 'flecha' ? [[-99, -62, 5], [-62, -20, 4], [-20, 18, 1], [18, 60, 2], [60, 99, 3]] : [[-99, -42, 5], [-42, -20, 4], [-20, 10, 1], [10, 38, 2], [38, 99, 3]];
+const rowFor = (a, cur, k) => { const lim = k === 'flecha' ? [[-99, -62, 5], [-62, -20, 4], [-20, 18, 1], [18, 60, 2], [60, 99, 3]] : [[-99, -72, 7], [-72, -42, 5], [-42, -20, 4], [-20, 10, 1], [10, 38, 2], [38, 72, 3], [72, 99, 6]];
   const now = lim.find(l => l[2] === cur); if (now && a > now[0] - 4 && a < now[1] + 4) return cur; return lim.find(l => a >= l[0] && a < l[1])[2]; };
 
 const PODERES = {
@@ -147,7 +147,8 @@ class Partida {
     this.iniciaHeroe(saved && saved.heroe);
   }
   save() { return { v: 4, diff: this.diff, gold: this.gold, lives: this.lives, max: this.max, wave: this.wave, kills: this.kills, towers: this.TS.map(t => [t.k, t.x, t.y, t.lv, t.spent, ...(t.meta ? [t.meta] : [])]), heroe: [+this.heroe.hx.toFixed(2), +this.heroe.hy.toFixed(2)] }; }
-  make(k, x, y, lv = 0, spent = 0) { const t = { k, x, y, lv, spent, cd: .4, row: 1, face: 1, flip: 1, fire: -1, tgt: null, shot: false, poseT: 9, born: this.T, fresh: false }; if (k === 'cuartel') { let m = 99; for (const R of this.roads) for (const p of R) { const l = Math.hypot(p[0] - x, p[1] - y) + (p[1] < y && Math.abs(p[0] - x) < 1.1 ? 1.3 : 0); if (l < m && p[0] > .6) { m = l; t.meta = [+p[0].toFixed(2), +p[1].toFixed(2)]; } } } this.TS.push(t); return t; }
+  make(k, x, y, lv = 0, spent = 0) { const t = { k, x, y, lv, spent, cd: .4, row: 1, face: 1, flip: 1, fire: -1, tgt: null, shot: false, poseT: 9, born: this.T, fresh: false }; if (k === 'cuartel') { let m = 99; for (const R of this.roads) for (const p of R) { const l = Math.hypot(p[0] - x, p[1] - y) + (p[1] < y && Math.abs(p[0] - x) < 1.1 ? 1.3 : 0); if (l < m && this.dentro(p[0], p[1], .6)) { m = l; t.meta = [+p[0].toFixed(2), +p[1].toFixed(2)]; } } } this.TS.push(t); return t; }
+  dentro(x, y, m = 0) { return x >= m && y >= m && x <= this.GW - m && y <= this.GH - m; }
   st(t) { return this.tab[t.k][t.lv]; }
   at(e, d = e.d) { const R = this.lanes[e.lane]; let lo = 0, hi = R.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; R[m][2] < d ? lo = m : hi = m; } const a = R[lo], b = R[hi], k = Math.min(1, (d - a[2]) / (b[2] - a[2] || 1)); return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k }; }
   body(e) { const p = this.at(e); p.y -= ENEMIGOS[e.k].fly ? .75 : .1; return p; }   // punto al que se apunta
@@ -183,7 +184,7 @@ class Partida {
   }
   spawn(k, lane, d = .3) { const E = ENEMIGOS[k], w = this.wave - 1, hp = E.hp * this.reg.dur * DIFICULTAD[this.diff].hp * (1 + w * .09 + w * w * .013); const e = { id: this.uid = (this.uid || 0) + 1, k, lane, d: Math.max(.1, d), hp, max: hp, goo: 0, gooF: 1, hit: 0, ven: 0, vd: 0, vf: 1, root: 0, imm: 0 }; this.en.push(e); return e; }
   hurt(e, d, magic) { const a = ENEMIGOS[e.k].arm; e.hp -= a && !magic ? d * a : d; }
-  best(t, g, skip = []) { const air = TORRES[t.k].air; let b = null; for (const e of this.en) { if (e.hp <= 0 || skip.includes(e) || (ENEMIGOS[e.k].fly && !air)) continue; const p = this.at(e); if (p.x < 0 || p.y < 0) continue; if (Math.hypot(p.x - t.x, p.y - t.y) < g && (!b || this.left(e) < this.left(b))) b = e; } return b; }
+  best(t, g, skip = []) { const air = TORRES[t.k].air; let b = null; for (const e of this.en) { if (e.hp <= 0 || skip.includes(e) || (ENEMIGOS[e.k].fly && !air)) continue; const p = this.at(e); if (!this.dentro(p.x, p.y)) continue; if (Math.hypot(p.x - t.x, p.y - t.y) < g && (!b || this.left(e) < this.left(b))) b = e; } return b; }
   aimHongo(t, dt) {
     const L = this.st(t); t.cd -= dt; if (t.fire < 0) { if (t.cd <= 0 && this.best(t, L.range - .1)) { t.fire = 0; t.shot = false; } return; }
     t.fire += dt;
@@ -277,9 +278,9 @@ const HEROE = { name: 'Guardián de la colmena', info: 'Pelea cuerpo a cuerpo y 
 const PUESTO = [[-.42, -.14], [.42, -.04], [0, .3]];
 Object.assign(Partida.prototype, {
   // ---- caminos: el héroe anda por los senderos
-  cercaCamino(x, y) { let b = null, m = 99; for (const R of this.roads) for (const p of R) { const l = Math.hypot(p[0] - x, p[1] - y); if (l < m) { m = l; b = p; } } return [b[0], b[1], m]; },
+  cercaCamino(x, y) { let b = null, m = 99; for (const R of this.roads) for (const p of R) { if (!this.dentro(p[0], p[1], .2)) continue; const l = Math.hypot(p[0] - x, p[1] - y); if (l < m) { m = l; b = p; } } return [b[0], b[1], m]; },
   ruta(x, y, tx, ty) {
-    if (!this.red) { const N = [], V = []; for (const R of this.roads) { let a = -1; for (let i = 0; i < R.length; i += 5) { if (R[i][0] < .3) continue; N.push(R[i]); V.push([]); const k = N.length - 1; if (a >= 0) { V[a].push(k); V[k].push(a); } a = k; } } for (let i = 0; i < N.length; i++) for (let j = 0; j < i; j++) if (Math.hypot(N[i][0] - N[j][0], N[i][1] - N[j][1]) < .4) { V[i].push(j); V[j].push(i); } this.red = { N, V }; }
+    if (!this.red) { const N = [], V = []; for (const R of this.roads) { let a = -1; for (let i = 0; i < R.length; i += 5) { if (!this.dentro(R[i][0], R[i][1], .3)) continue; N.push(R[i]); V.push([]); const k = N.length - 1; if (a >= 0) { V[a].push(k); V[k].push(a); } a = k; } } for (let i = 0; i < N.length; i++) for (let j = 0; j < i; j++) if (Math.hypot(N[i][0] - N[j][0], N[i][1] - N[j][1]) < .4) { V[i].push(j); V[j].push(i); } this.red = { N, V }; }
     const { N, V } = this.red, d = (i, X, Y) => Math.hypot(N[i][0] - X, N[i][1] - Y), cerca = (X, Y) => { let b = 0; for (let i = 1; i < N.length; i++) if (d(i, X, Y) < d(b, X, Y)) b = i; return b; }, a = cerca(x, y), z = cerca(tx, ty), C = N.map(() => 1e9), P = [], F = new Set([a]); C[a] = 0;
     if (Math.hypot(tx - x, ty - y) < 1) return [[tx, ty]];
     while (F.size) { let i = -1; for (const k of F) if (i < 0 || C[k] < C[i]) i = k; F.delete(i); if (i === z) break; for (const j of V[i]) { const c = C[i] + d(i, N[j][0], N[j][1]); if (c < C[j] - 1e-9) { C[j] = c; P[j] = i; F.add(j); } } }
@@ -292,7 +293,7 @@ Object.assign(Partida.prototype, {
   reune(t, x, y) { const [a, b, m] = this.cercaCamino(x, y); if (m > 1 || Math.hypot(a - t.x, b - t.y) > this.st(t).range) return false; t.meta = [+a.toFixed(2), +b.toFixed(2)]; for (const u of this.tropa) if (u.t === t) { this.suelta(u); u.orden = true; } return true; },
   suelta(u) { const e = u.e; u.e = null; if (e && e.blq === u) { e.blq = this.tropa.find(o => o !== u && o.hp > 0 && o.e === e) || null; } },
   // busca a quién frenar cerca de su puesto: primero a los que andan sueltos
-  busca(u, r) { let b = null, bs = 1e9; for (const e of this.en) { if (e.hp <= 0 || e.gone || ENEMIGOS[e.k].fly || this.left(e) < 1.1) continue; const p = this.at(e); if (p.x < .5 || p.y < .3 || Math.hypot(p.x - u.hx, p.y - u.hy) > r) continue; const s = (e.blq ? 50 : 0) + Math.hypot(p.x - u.x, p.y - u.y) - (ENEMIGOS[e.k].boss ? 1 : 0); if (s < bs) { bs = s; b = e; } } return b; },
+  busca(u, r) { let b = null, bs = 1e9; for (const e of this.en) { if (e.hp <= 0 || e.gone || ENEMIGOS[e.k].fly || this.left(e) < 1.1) continue; const p = this.at(e); if (!this.dentro(p.x, p.y, .4) || Math.hypot(p.x - u.hx, p.y - u.hy) > r) continue; const s = (e.blq ? 50 : 0) + Math.hypot(p.x - u.x, p.y - u.y) - (ENEMIGOS[e.k].boss ? 1 : 0); if (s < bs) { bs = s; b = e; } } return b; },
   anda(u, x, y, v, dt) { const dx = x - u.x, dy = y - u.y, l = Math.hypot(dx, dy); if (l < .03) return true; const s = Math.min(l, v * dt); u.x += dx / l * s; u.y += dy / l * s; u.paso += s; u.mov = true; if (Math.abs(dx) > .03) u.look = dx > 0 ? 1 : -1; u.fila = Math.abs(dx) * (u.fila ? .85 : 1.2) > Math.abs(dy) ? 0 : dy > 0 ? 1 : 2; return l - s < .03; },
   aturde(e, t, hielo) { if (e.imm > 0) return; e.root = ENEMIGOS[e.k].boss ? t * .35 : t; e.imm = 2.5; if (hielo) e.hielo = this.T + e.root; },
   patrulla(dt) {
