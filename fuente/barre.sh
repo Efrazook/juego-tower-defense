@@ -1,0 +1,2 @@
+# Prueba varias vidas de enemigos a la vez: bash barre.sh dificultad 1.2 1.3 1.4
+d=$1;shift;n=(Tranquila Normal Experta);for h in $@;do (sed "s/\(name: '${n[$d]}', hp: \)[0-9.]*/\1$h/" reglas.js>/tmp/r$h.js;sed "s#./reglas.js#/tmp/r$h.js#;s#./mapa.json#$PWD/mapa.json#" equilibrio.js>/tmp/e$h.js;echo "$h $(node /tmp/e$h.js $d|awk '{printf "%s:%s%s ",$3,($4=="won"?"G":"p"),($4=="won"?$8:$6)}')")& done;wait

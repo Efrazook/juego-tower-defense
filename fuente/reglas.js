@@ -28,20 +28,40 @@ const TORRES = {
     { cost: 85, range: 3, dmg: 88, wait: .45 },
     { cost: 125, range: 3.15, dmg: 122, wait: .4, corta: 4 },
     { cost: 220, range: 3.35, dmg: 260, wait: .3, corta: 4, name: 'Rayo solar', info: 'daño enorme a uno' },
-    { cost: 210, range: 3.3, dmg: 108, wait: .3, corta: 4, multi: 3, name: 'Rayo en cadena', info: 'salta a tres enemigos' }] }
+    { cost: 210, range: 3.3, dmg: 108, wait: .3, corta: 4, multi: 3, name: 'Rayo en cadena', info: 'salta a tres enemigos' }] },
+  // vuelve = segundos hasta que sale otro soldado, escudo = parte del golpe que recibe
+  cuartel: { name: 'Cuartel', info: 'Tres soldados frenan a los enemigos en el camino. No frenan a los voladores.', n3: 'los soldados caídos vuelven antes', lv: [
+    { cost: 70, range: 2.4, dmg: 9, wait: 1, vida: 60, vuelve: 10 },
+    { cost: 50, range: 2.5, dmg: 15, wait: 1, vida: 100, vuelve: 10 },
+    { cost: 80, range: 2.6, dmg: 24, wait: 1, vida: 155, vuelve: 7 },
+    { cost: 140, range: 2.7, dmg: 32, wait: 1, vida: 280, vuelve: 7, escudo: .5, name: 'Escudos de roble', info: 'aguantan muchísimo más' },
+    { cost: 150, range: 2.7, dmg: 56, wait: .7, vida: 210, vuelve: 7, name: 'Furia del bosque', info: 'pegan más fuerte y más rápido' }] },
+  // Los poderes finales de hielo y árbol son propuestas: se cambian aquí
+  hielo: { name: 'Hielo', info: 'Enfría al enemigo y lo deja lento. Alcanza a los voladores.', n3: 'cada cuarto hechizo congela', air: true, lv: [
+    { cost: 100, range: 2.7, dmg: 36, wait: .35, slow: .62, slowT: 1.6 },
+    { cost: 65, range: 2.85, dmg: 52, wait: .32, slow: .6, slowT: 1.7 },
+    { cost: 95, range: 3, dmg: 74, wait: .3, slow: .57, slowT: 1.9, cuarto: true },
+    { cost: 190, range: 3.2, dmg: 105, wait: .5, slow: .5, slowT: 2.2, area: 1.25, congela: 1, name: 'Ventisca', info: 'congela a un grupo entero' },
+    { cost: 200, range: 3.5, dmg: 380, wait: .9, slow: .55, slowT: 2, cuarto: true, pierce: true, name: 'Lanza de hielo', info: 'un golpe muy fuerte a uno, rompe armaduras' }] },
+  arbol: { name: 'Árbol guardián', info: 'Golpea el suelo y daña a todos los cercanos. No alcanza a los voladores.', n3: 'cada tercer golpe aturde', lv: [
+    { cost: 110, range: 1.95, dmg: 44, wait: .9 },
+    { cost: 75, range: 2.05, dmg: 66, wait: .88 },
+    { cost: 105, range: 2.2, dmg: 98, wait: .85, tercer: true },
+    { cost: 200, range: 2.45, dmg: 190, wait: .8, aturde: .6, name: 'Terremoto', info: 'golpea más lejos y aturde a los cercanos' },
+    { cost: 180, range: 2.3, dmg: 142, wait: .7, tercer: true, cura: .18, name: 'Bosque vivo', info: 'cura a los soldados y al héroe cercanos' }] }
 };
 
 // hurt = vidas que quita, arm = resiste flechas y miel, fly = vuela directo a la meta,
 // carry = ratas que suelta al morir, rush = embiste cada tantos segundos, heal = parte de la vida que cura a su alrededor
 const ENEMIGOS = {
-  rata: { name: 'goblins rata', hp: 38, speed: 1.8, gold: 4, hurt: 1, size: .72 },
-  jabali: { name: 'orcos jabalí', hp: 62, speed: .98, gold: 5, hurt: 1, size: .95, rush: 4 },
-  escarabajo: { name: 'orcos escarabajo', hp: 80, speed: .95, gold: 8, hurt: 1, size: 1, arm: .35 },
-  ciervo: { name: 'elfos ciervo', hp: 95, speed: .85, gold: 10, hurt: 1, size: 1, heal: .1 },
-  cuervo: { name: 'elfas cuervo', hp: 55, speed: .95, gold: 7, hurt: 1, size: .9, fly: true },
-  sapo: { name: 'goblins sapo', hp: 170, speed: .7, gold: 9, hurt: 2, size: 1.15, carry: 3 },
-  oso: { name: 'ogros oso', hp: 340, speed: .6, gold: 16, hurt: 3, size: 1.5 },
-  rey: { name: 'Rey Astado', hp: 1900, speed: .42, gold: 100, hurt: 10, size: 2.1, arm: .5, boss: true }
+  rata: { name: 'goblins rata', pega: 5, hp: 38, speed: 1.8, gold: 4, hurt: 1, size: .72 },
+  jabali: { name: 'orcos jabalí', pega: 8, hp: 62, speed: .98, gold: 5, hurt: 1, size: .95, rush: 4 },
+  escarabajo: { name: 'orcos escarabajo', pega: 10, hp: 80, speed: .95, gold: 8, hurt: 1, size: 1, arm: .35 },
+  ciervo: { name: 'elfos ciervo', pega: 6, hp: 95, speed: .85, gold: 10, hurt: 1, size: 1, heal: .1 },
+  cuervo: { name: 'elfas cuervo', pega: 0, hp: 55, speed: .95, gold: 7, hurt: 1, size: .9, fly: true },
+  sapo: { name: 'goblins sapo', pega: 13, hp: 170, speed: .7, gold: 9, hurt: 2, size: 1.15, carry: 3 },
+  oso: { name: 'ogros oso', pega: 23, hp: 340, speed: .6, gold: 16, hurt: 3, size: 1.5 },
+  rey: { name: 'Rey Astado', pega: 55, hp: 1900, speed: .42, gold: 100, hurt: 10, size: 2.1, arm: .5, boss: true }
 };
 
 // Oleadas del bosque: [enemigo, cantidad, separación, espera]
@@ -59,7 +79,7 @@ const OLEADAS = [
   [['escarabajo', 22, .55, 0], ['rata', 26, .35, 6], ['sapo', 5, 2, 3]],
   [['rey', 1, 1, 0], ['oso', 5, 2.4, 4], ['cuervo', 14, .8, 8], ['jabali', 20, .6, 6]]
 ];
-const DIFICULTAD = [{ name: 'Tranquila', hp: .84 }, { name: 'Normal', hp: 1.22 }, { name: 'Experta', hp: 1.35 }];
+const DIFICULTAD = [{ name: 'Tranquila', hp: .88 }, { name: 'Normal', hp: 1.3 }, { name: 'Experta', hp: 1.44 }];
 const VIDAS = 20, ORO = 230;
 
 const smooth = P => { const R = []; let len = 0; for (let i = 0; i < P.length - 1; i++) { const a = P[i - 1] || P[i], b = P[i], d = P[i + 1], e = P[i + 2] || d;
@@ -71,7 +91,7 @@ const rnd = i => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v -
 const u = 2.5 / 1422, CS = 1.7 * u, PV = [130, 165], AS = 1.85 * u;
 const MUZ = [null, [262, 118], [258, 198], [228, 214], [255, 92], [235, 75]], TIP = [null, [289, 130], [282, 192], [170, 284], [289, 98], [160, 10]];
 // La torre crece con el nivel. CUERPO viene de torres.py: ancho, alto, centro y altura de la plataforma del dibujo, en casillas. FIG: tamaño del personaje de arriba. SUELO: cuánto baja la base desde el centro del punto.
-const CUERPO = {"flecha": [[1.151, 1.112, 0.566, 0.748], [1.21, 1.727, 0.605, 1.379], [1.439, 2.615, 0.724, 2.254], [1.688, 3.049, 0.85, 2.594]], "hongo": [[0.941, 1.166, 0.475, 0.865], [1.137, 1.756, 0.571, 1.434], [1.424, 2.634, 0.712, 2.284], [1.629, 3.049, 0.822, 2.64]], "cristal": [[1.293, 1.005, 0.648, 0.675], [1.293, 1.663, 0.645, 1.311], [1.322, 2.6, 0.661, 2.244], [1.624, 3.049, 0.812, 2.596]], "canon": [[0.956, 0.927, 0.477, 0.637], [1.088, 1.541, 0.546, 1.261], [1.068, 2.263, 0.533, 1.959], [1.859, 3.049, 0.931, 2.606]]};
+const CUERPO = {"flecha": [[1.151, 1.112, 0.566, 0.748], [1.21, 1.727, 0.605, 1.379], [1.439, 2.615, 0.724, 2.254], [1.688, 3.049, 0.85, 2.594]], "hongo": [[0.941, 1.166, 0.475, 0.865], [1.137, 1.756, 0.571, 1.434], [1.424, 2.634, 0.712, 2.284], [1.629, 3.049, 0.822, 2.64]], "cristal": [[1.293, 1.005, 0.648, 0.675], [1.293, 1.663, 0.645, 1.311], [1.322, 2.6, 0.661, 2.244], [1.624, 3.049, 0.812, 2.596]], "canon": [[0.956, 0.927, 0.477, 0.637], [1.088, 1.541, 0.546, 1.261], [1.068, 2.263, 0.533, 1.959], [1.859, 3.049, 0.931, 2.606]], "cuartel": [[0.976, 0.961, 0.488, 0], [1.298, 1.38, 0.649, 0], [1.8, 1.815, 0.9, 0], [2.249, 2.346, 1.124, 0]], "hielo": [[0.698, 1.049, 0.343, 0.877], [1.005, 1.649, 0.494, 1.378], [1.361, 2.449, 0.667, 2.045], [1.693, 3.049, 0.831, 2.546]], "arbol": [[0.989, 1.15, 0.494, 0], [1.462, 1.7, 0.731, 0], [2.021, 2.35, 1.01, 0], [2.623, 3.05, 1.311, 0]]};
 const FIG = [.74, .9, 1.08, 1.3], SUELO = [.2, .26, .32, .34];
 const nv = t => Math.min(3, t.lv || 0), alto = t => CUERPO[t.k][nv(t)][1], fg = t => FIG[nv(t)], piso = t => t.y + SUELO[nv(t)] - CUERPO[t.k][nv(t)][3];
 const ax = (t, p, f) => t.x + (p[0] - 160) * AS * fg(t) * f, ay = (t, p) => piso(t) + (p[1] - 303) * AS * fg(t);
@@ -89,19 +109,24 @@ const MEJORAS = {
   canon: { n: 'Miel', t: [['Tarros grandes', 'La miel salpica una zona 10% más ancha.', L => L.area *= 1.1], ['Miel de invierno', 'La lentitud dura 25% más.', L => L.slowT *= 1.25], ['Panal pesado', 'La miel hace 15% más daño.', L => L.dmg *= 1.15]] },
   hongo: { n: 'Hongo', t: [['Esporas frescas', 'El veneno hace 10% más daño.', L => L.dmg *= 1.1], ['Viento a favor', 'La nube llega 8% más lejos.', L => L.range *= 1.08], ['Tierra negra', 'El hongo lanza su nube más seguido.', L => L.wait *= .6]] },
   cristal: { n: 'Cristal', t: [['Pulido', 'El rayo hace 8% más daño.', L => L.dmg *= 1.08], ['Lente larga', 'El rayo alcanza 6% más lejos.', L => L.range *= 1.06], ['Corazón de luz', 'El rayo hace otro 12% más daño.', L => L.dmg *= 1.12]] },
+  cuartel: { n: 'Cuartel', t: [['Cuero grueso', 'Los soldados tienen 12% más vida.', L => L.vida *= 1.12], ['Espadas nuevas', 'Los soldados pegan 15% más fuerte.', L => L.dmg *= 1.15], ['Tambor de guerra', 'Los soldados vuelven 25% antes.', L => L.vuelve *= .75]] },
+  hielo: { n: 'Hielo', t: [['Escarcha', 'El hielo hace 10% más daño.', L => L.dmg *= 1.1], ['Aire helado', 'El frío dura 25% más.', L => L.slowT *= 1.25], ['Vara antigua', 'El hielo alcanza 8% más lejos.', L => L.range *= 1.08]] },
+  arbol: { n: 'Árbol', t: [['Corteza dura', 'El árbol golpea 10% más fuerte.', L => L.dmg *= 1.1], ['Raíces largas', 'El árbol alcanza 8% más lejos.', L => L.range *= 1.08], ['Savia veloz', 'El árbol golpea más seguido.', L => L.wait *= .7]] },
+  heroe: { n: 'Héroe', t: [['Coraza de cera', 'El héroe tiene 15% más vida.'], ['Mazo pesado', 'El héroe pega 15% más fuerte.'], ['Reina aliada', 'El Golpe de panal se recarga 20% más rápido.']] },
   poderes: { n: 'Poderes', t: [['Bolsa rápida', 'Los poderes se recargan 12% más rápido.'], ['Bellotas de roble', 'Las bellotas golpean 25% más fuerte.'], ['Zarzas viejas', 'Las zarzas atrapan un segundo más.']] },
   bosque: { n: 'Bosque', t: [['Ahorros', 'Empiezas con 25 monedas más.'], ['Buen trato', 'Al vender una torre recuperas 80% en vez de 70%.'], ['Raíz fuerte', 'Empiezas con 3 vidas más.']] } };
 
 class Partida {
   constructor(D, GW, GH, diff = 1, saved, mej = {}) {
-    Object.assign(this, { D, GW, GH, diff, gold: ORO + (mej.bosque > 0 ? 25 : 0), lives: VIDAS + (mej.bosque > 2 ? 3 : 0), mej, wave: 0, clear: true, over: null, T: 0, en: [], TS: [], shots: [], fx: [], queue: [], ev: [], charcos: [], abejas: [], kills: 0, n: 0, pcd: {}, caen: [], esp: 0 });
+    Object.assign(this, { D, GW, GH, diff, gold: ORO + (mej.bosque > 0 ? 25 : 0), lives: VIDAS + (mej.bosque > 2 ? 3 : 0), mej, wave: 0, clear: true, over: null, T: 0, en: [], TS: [], shots: [], fx: [], queue: [], ev: [], charcos: [], abejas: [], kills: 0, n: 0, pcd: {}, caen: [], esp: 0, tropa: [] });
     this.roads = D.roads.map(smooth); this.riv = smooth(D.river); this.end = D.roads[0].at(-1);
     const a = D.roads[0][0], b = this.end, L = Math.hypot(b[0] - a[0], b[1] - a[1]); this.lanes = [...this.roads, [[a[0], a[1], 0], [b[0], b[1], L]]];
     this.max = this.lives; this.tab = {}; for (const k in TORRES) this.tab[k] = TORRES[k].lv.map(L => { L = { ...L }; MEJORAS[k].t.slice(0, mej[k] || 0).forEach(m => m[2](L)); return L; });
-    if (saved) { Object.assign(this, { diff: saved.diff, gold: saved.gold, lives: saved.lives, max: saved.max || VIDAS, wave: saved.wave, kills: saved.kills }); for (const [k, x, y, lv, spent] of saved.towers.map(q => saved.v === 4 || q[3] < 2 ? q : [q[0], q[1], q[2], q[3] + 1, q[4]])) if (TORRES[k] && this.sitio(x, y, .1)) this.make(k, x, y, lv, spent); }
+    if (saved) { Object.assign(this, { diff: saved.diff, gold: saved.gold, lives: saved.lives, max: saved.max || VIDAS, wave: saved.wave, kills: saved.kills }); for (const [k, x, y, lv, spent, meta] of saved.towers.map(q => saved.v === 4 || q[3] < 2 ? q : [q[0], q[1], q[2], q[3] + 1, q[4]])) if (TORRES[k] && this.sitio(x, y, .1)) { const t = this.make(k, x, y, lv, spent); if (meta) t.meta = meta; } }
+    this.iniciaHeroe(saved && saved.heroe);
   }
-  save() { return { v: 4, diff: this.diff, gold: this.gold, lives: this.lives, max: this.max, wave: this.wave, kills: this.kills, towers: this.TS.map(t => [t.k, t.x, t.y, t.lv, t.spent]) }; }
-  make(k, x, y, lv = 0, spent = 0) { const t = { k, x, y, lv, spent, cd: .4, row: 1, face: 1, flip: 1, fire: -1, tgt: null, shot: false, poseT: 9, born: this.T, fresh: false }; this.TS.push(t); return t; }
+  save() { return { v: 4, diff: this.diff, gold: this.gold, lives: this.lives, max: this.max, wave: this.wave, kills: this.kills, towers: this.TS.map(t => [t.k, t.x, t.y, t.lv, t.spent, ...(t.meta ? [t.meta] : [])]), heroe: [+this.heroe.hx.toFixed(2), +this.heroe.hy.toFixed(2)] }; }
+  make(k, x, y, lv = 0, spent = 0) { const t = { k, x, y, lv, spent, cd: .4, row: 1, face: 1, flip: 1, fire: -1, tgt: null, shot: false, poseT: 9, born: this.T, fresh: false }; if (k === 'cuartel') { let m = 99; for (const R of this.roads) for (const p of R) { const l = Math.hypot(p[0] - x, p[1] - y) + (p[1] < y && Math.abs(p[0] - x) < 1.1 ? 1.3 : 0); if (l < m && p[0] > .6) { m = l; t.meta = [+p[0].toFixed(2), +p[1].toFixed(2)]; } } } this.TS.push(t); return t; }
   st(t) { return this.tab[t.k][t.lv]; }
   at(e, d = e.d) { const R = this.lanes[e.lane]; let lo = 0, hi = R.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; R[m][2] < d ? lo = m : hi = m; } const a = R[lo], b = R[hi], k = Math.min(1, (d - a[2]) / (b[2] - a[2] || 1)); return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k }; }
   body(e) { const p = this.at(e); p.y -= ENEMIGOS[e.k].fly ? .75 : .1; return p; }   // punto al que se apunta
@@ -179,7 +204,7 @@ class Partida {
     if (n) this.fx.push({ k: 'cloud', x: p.x, y: p.y, r: 1.1, t: 0, l: .9, s: this.T, n: 12 });
   }
   aim(t, dt) {
-    if (t.k === 'hongo') return this.aimHongo(t, dt); if (t.k === 'cristal') return this.aimCristal(t, dt);
+    if (t.k === 'cuartel') return; if (t.k === 'hielo') return this.aimHielo(t, dt); if (t.k === 'arbol') return this.aimArbol(t, dt); if (t.k === 'hongo') return this.aimHongo(t, dt); if (t.k === 'cristal') return this.aimCristal(t, dt);
     const L = this.st(t), bow = t.k === 'flecha', PY = bow ? ay(t, [160, 170]) : wy(t, PV); t.poseT += dt; t.cd -= dt;
     if (t.fire < 0) t.tgt = this.best(t, L.range);
     if (t.tgt) { const p = this.body(t.tgt), dx = p.x - t.x, dy = p.y - PY;
@@ -198,17 +223,18 @@ class Partida {
     this.esp = this.canCall ? (this.esp || 0) + dt : 0; for (const k in this.pcd) this.pcd[k] -= dt;
     this.caen = this.caen.filter(b => { if (b.at > T) return true; this.ev.push('splat'); for (const e of this.en) { const p = this.at(e); if (Math.hypot(p.x - b.x, p.y - b.y) < PODERES.bellotas.r + .2) { this.hurt(e, b.d); e.hit = .08; } } return false; });
     while (this.queue.length && this.queue[0].at <= T) { const q = this.queue.shift(); this.spawn(q.k, ENEMIGOS[q.k].fly ? 2 : this.n++ % 2); }
-    for (const e of this.en) { const E = ENEMIGOS[e.k]; e.goo -= dt; e.hit -= dt; e.ven -= dt; e.imm -= dt; e.root -= dt; e.nocura = (e.nocura || 0) - dt;
+    if (!this.over) this.patrulla(dt);
+    for (const e of this.en) { const E = ENEMIGOS[e.k]; e.goo -= dt; e.frio = (e.frio || 0) - dt; e.hit -= dt; e.ven -= dt; e.imm -= dt; e.root -= dt; e.nocura = (e.nocura || 0) - dt;
       if (e.ven > 0) { this.hurt(e, e.vd * dt, 1); if ((e.bu = (e.bu || 0) - dt) < 0) { e.bu = .22; const p = this.at(e); fx.push({ k: 'spore', x: p.x + (rnd(T * 7) - .5) * .4, y: p.y - .25, vx: (rnd(T * 3) - .5) * .2, vy: -.45, t: 0, l: .6 }); } }
       if (E.rush) { e.rt = (e.rt ?? 2 + rnd(e.id) * E.rush) - dt; if (e.rt < 0) e.rt = E.rush; e.run = e.rt > E.rush - .7; }
       if (E.heal && (e.ht = (e.ht ?? 1.5) - dt) < 0) { e.ht = 2; const p = this.at(e); fx.push({ k: 'heal', x: p.x, y: p.y, t: 0, l: .6 }); for (const o of this.en) if (o !== e && !ENEMIGOS[o.k].boss && !(o.nocura > 0)) { const q = this.at(o); if (Math.hypot(q.x - p.x, q.y - p.y) < 1.6) o.hp = Math.min(o.max, o.hp + o.max * E.heal); } }
-      if (e.root <= 0) e.d += (e.run ? 2 : 1) * E.speed * (e.goo > 0 ? e.gooF : 1) * (e.ven > 0 ? e.vf : 1) * dt;
-      if (!E.fly && e.root <= 0 && (e.st = (e.st || 0) - dt) < 0) { e.st = .17; const p = this.at(e); fx.push({ k: 'dust', x: p.x + (rnd(T * 9) - .5) * .3, y: p.y + .16, vx: (rnd(T * 5) - .5) * .25, vy: -.16, t: 0, l: .65 }); } }
+      if (!this.combate(e, dt) && e.root <= 0) e.d += (e.run ? 2 : 1) * E.speed * Math.min(e.goo > 0 ? e.gooF : 1, e.frio > 0 ? e.frioF : 1) * (e.ven > 0 ? e.vf : 1) * dt;
+      if (!E.fly && !e.para && e.root <= 0 && (e.st = (e.st || 0) - dt) < 0) { e.st = .17; const p = this.at(e); fx.push({ k: 'dust', x: p.x + (rnd(T * 9) - .5) * .3, y: p.y + .16, vx: (rnd(T * 5) - .5) * .25, vy: -.16, t: 0, l: .65 }); } }
     this.pegajoso(dt); this.enjambre(dt);
     if (!this.over) for (const t of this.TS) this.aim(t, dt);
-    for (const s of this.shots) { s.t += dt / (s.bow ? .18 : .4); const k = Math.min(1, s.t); if (s.e.hp > 0 && !s.e.gone) { const p = this.body(s.e); s.tx = p.x; s.ty = p.y; } s.x = s.sx + (s.tx - s.sx) * k; s.y = s.sy + (s.ty - s.sy) * k - (s.bow ? 0 : Math.sin(k * Math.PI) * .45);
+    for (const s of this.shots) { s.t += dt / (s.bow ? .18 : s.hielo ? .24 : .4); const k = Math.min(1, s.t); if (s.e.hp > 0 && !s.e.gone) { const p = this.body(s.e); s.tx = p.x; s.ty = p.y; } s.x = s.sx + (s.tx - s.sx) * k; s.y = s.sy + (s.ty - s.sy) * k - (s.bow || s.hielo ? 0 : Math.sin(k * Math.PI) * .45);
       if (k < 1) continue;
-      if (s.bow) { if (s.e.hp > 0) { this.hurt(s.e, s.L.dmg * (s.x2 ? 2 : 1), s.L.pierce); s.e.hit = .07; } if (s.x2) fx.push({ k: 'doble', x: s.tx, y: s.ty, t: 0, l: .35 }); for (let i = 0; i < 4; i++) fx.push({ k: 'chip', x: s.tx, y: s.ty, vx: Math.cos(i * 1.6) * 1.1, vy: -1 + Math.sin(i * 2.1) * .6, t: 0, l: .25 }); }
+      if (s.hielo) this.llegaHielo(s); else if (s.bow) { if (s.e.hp > 0) { this.hurt(s.e, s.L.dmg * (s.x2 ? 2 : 1), s.L.pierce); s.e.hit = .07; } if (s.x2) fx.push({ k: 'doble', x: s.tx, y: s.ty, t: 0, l: .35 }); for (let i = 0; i < 4; i++) fx.push({ k: 'chip', x: s.tx, y: s.ty, vx: Math.cos(i * 1.6) * 1.1, vy: -1 + Math.sin(i * 2.1) * .6, t: 0, l: .25 }); }
       else { this.ev.push('splat'); for (const o of this.en) { if (ENEMIGOS[o.k].fly) continue; const q = this.body(o), l = Math.hypot(q.x - s.tx, q.y - s.ty); if (l < s.L.area) { this.hurt(o, s.L.dmg * (o === s.e ? 1 : .7)); o.goo = s.L.slowT; o.gooF = ENEMIGOS[o.k].boss ? .8 : s.L.slow; o.hit = .09; } }
         if (s.L.charco) { const g = this.suelo(s.e, s), r = s.L.area * .75, c = this.charcos.find(c => Math.hypot(c.x - g.x, c.y - g.y) < .45); if (c) Object.assign(c, { t: Math.min(c.t, .3), l: s.L.charco, r: Math.max(c.r, r), f: Math.min(c.f, s.L.pega) }); else this.charcos.push({ x: g.x, y: g.y, r, f: s.L.pega, t: 0, l: s.L.charco }); }
         if (s.L.abejas) for (let i = 0; i < s.L.abejas && this.abejas.filter(a => a.k === s.k).length < 5; i++) this.abejas.push({ k: s.k, x: s.tx, y: s.ty - .2, t: 0, l: 5, d: s.L.picada, a: i * 2.6 + T, e: null });
@@ -223,4 +249,77 @@ class Partida {
   }
   get stars() { const p = this.max - this.lives; return p <= 2 ? 3 : p <= 10 ? 2 : 1; }
 }
-if (typeof module !== 'undefined') module.exports = { TORRES, ENEMIGOS, OLEADAS, DIFICULTAD, PODERES, MEJORAS, Partida, near };
+// ---- pelea: soldados del cuartel, héroe, torre de hielo y árbol guardián. Se agrega a Partida.
+// Una unidad frena a un enemigo de tierra poniéndose a su lado; los que vuelan pasan de largo.
+const HEROE = { name: 'Guardián de la colmena', info: 'Pelea cuerpo a cuerpo y frena a los enemigos de tierra. Sube de nivel con cada oleada.', hp: 190, dmg: 14, wait: .95, speed: 2.2, vuelve: 14, radio: 1.45,
+  golpe: { name: 'Golpe de panal', info: 'Golpea el suelo, aturde a los cercanos y suelta abejas.', wait: 32, r: 1.7, dmg: 45, aturde: 1.2, abejas: 4, picada: 12 } };
+const PUESTO = [[-.42, -.14], [.42, -.04], [0, .3]];
+Object.assign(Partida.prototype, {
+  // ---- caminos: el héroe anda por los senderos
+  cercaCamino(x, y) { let b = null, m = 99; for (const R of this.roads) for (const p of R) { const l = Math.hypot(p[0] - x, p[1] - y); if (l < m) { m = l; b = p; } } return [b[0], b[1], m]; },
+  ruta(x, y, tx, ty) {
+    if (!this.red) { const N = [], V = []; for (const R of this.roads) { let a = -1; for (let i = 0; i < R.length; i += 5) { if (R[i][0] < .3) continue; N.push(R[i]); V.push([]); const k = N.length - 1; if (a >= 0) { V[a].push(k); V[k].push(a); } a = k; } } for (let i = 0; i < N.length; i++) for (let j = 0; j < i; j++) if (Math.hypot(N[i][0] - N[j][0], N[i][1] - N[j][1]) < .4) { V[i].push(j); V[j].push(i); } this.red = { N, V }; }
+    const { N, V } = this.red, d = (i, X, Y) => Math.hypot(N[i][0] - X, N[i][1] - Y), cerca = (X, Y) => { let b = 0; for (let i = 1; i < N.length; i++) if (d(i, X, Y) < d(b, X, Y)) b = i; return b; }, a = cerca(x, y), z = cerca(tx, ty), C = N.map(() => 1e9), P = [], F = new Set([a]); C[a] = 0;
+    if (Math.hypot(tx - x, ty - y) < 1) return [[tx, ty]];
+    while (F.size) { let i = -1; for (const k of F) if (i < 0 || C[k] < C[i]) i = k; F.delete(i); if (i === z) break; for (const j of V[i]) { const c = C[i] + d(i, N[j][0], N[j][1]); if (c < C[j] - 1e-9) { C[j] = c; P[j] = i; F.add(j); } } }
+    const o = [[tx, ty]]; for (let i = P[z]; i != null && i !== a; i = P[i]) o.unshift([N[i][0], N[i][1]]); return o; },
+  // ---- unidades
+  unidad(k, x, y, o) { const u = { k, x, y, hx: x, hy: y, hp: 1, max: 1, cd: .2, at: 9, golp: 0, paso: 0, fila: 1, look: 1, mov: false, sin: 9, e: null, esp: -1, ruta: [], n: this.un = (this.un || 0) + 1, ...o }; this.tropa.push(u); return u; },
+  iniciaHeroe(p) { const s = p || (() => { const q = this.at({ lane: 0, d: 6 }); return [q.x, q.y]; })(), m = this.mej.heroe || 0, h = this.heroe = this.unidad('heroe', s[0], s[1], { nivel: 1, base: { hp: HEROE.hp * (m > 0 ? 1.15 : 1), dmg: HEROE.dmg * (m > 1 ? 1.15 : 1), wait: HEROE.wait, vuelve: HEROE.vuelve } }); h.max = h.hp = h.base.hp; h.dmg = h.base.dmg; },
+  mueve(x, y) { const h = this.heroe, [a, b, m] = this.cercaCamino(x, y); if (this.over || h.hp <= 0 || m > 1.1) return false; const k = m > .42 ? .42 / m : 1; if (m > .42) { x = a + (x - a) * k; y = b + (y - b) * k; } this.suelta(h); h.ruta = this.ruta(h.x, h.y, x, y); h.hx = x; h.hy = y; this.movio = true; return true; },
+  golpe() { const h = this.heroe, G = HEROE.golpe; if (this.over || h.hp <= 0 || h.esp >= 0 || (this.pcd.golpe || 0) > 0) return false; this.pcd.golpe = G.wait * (this.mej.heroe > 2 ? .8 : 1); h.esp = 0; h.dio = false; h.ruta = []; h.hx = h.x; h.hy = h.y; return true; },
+  reune(t, x, y) { const [a, b, m] = this.cercaCamino(x, y); if (m > 1 || Math.hypot(a - t.x, b - t.y) > this.st(t).range) return false; t.meta = [+a.toFixed(2), +b.toFixed(2)]; for (const u of this.tropa) if (u.t === t) { this.suelta(u); u.orden = true; } return true; },
+  suelta(u) { const e = u.e; u.e = null; if (e && e.blq === u) { e.blq = this.tropa.find(o => o !== u && o.hp > 0 && o.e === e) || null; } },
+  // busca a quién frenar cerca de su puesto: primero a los que andan sueltos
+  busca(u, r) { let b = null, bs = 1e9; for (const e of this.en) { if (e.hp <= 0 || e.gone || ENEMIGOS[e.k].fly || this.left(e) < 1.1) continue; const p = this.at(e); if (p.x < .5 || p.y < .3 || Math.hypot(p.x - u.hx, p.y - u.hy) > r) continue; const s = (e.blq ? 50 : 0) + Math.hypot(p.x - u.x, p.y - u.y) - (ENEMIGOS[e.k].boss ? 1 : 0); if (s < bs) { bs = s; b = e; } } return b; },
+  anda(u, x, y, v, dt) { const dx = x - u.x, dy = y - u.y, l = Math.hypot(dx, dy); if (l < .03) return true; const s = Math.min(l, v * dt); u.x += dx / l * s; u.y += dy / l * s; u.paso += s; u.mov = true; if (Math.abs(dx) > .03) u.look = dx > 0 ? 1 : -1; u.fila = Math.abs(dx) * (u.fila ? .85 : 1.2) > Math.abs(dy) ? 0 : dy > 0 ? 1 : 2; return l - s < .03; },
+  aturde(e, t, hielo) { if (e.imm > 0) return; e.root = ENEMIGOS[e.k].boss ? t * .35 : t; e.imm = 2.5; if (hielo) e.hielo = this.T + e.root; },
+  patrulla(dt) {
+    const h = this.heroe, w = Math.max(1, Math.min(10, this.wave)), vida = (u, m) => { u.hp += Math.max(0, m - u.max); u.max = m; u.hp = Math.min(u.hp, m); };
+    if (h.nivel !== w) { h.nivel = w; vida(h, h.base.hp * (1 + (w - 1) * .11)); h.dmg = h.base.dmg * (1 + (w - 1) * .11); }
+    for (const t of this.TS) if (t.k === 'cuartel') { const L = this.st(t); t.gente ||= [0, 1, 2].map(i => ({ at: this.T + .3 + i * .45, u: null }));
+      t.gente.forEach((g, i) => { if (g.u && g.u.hp <= 0) { g.u = null; g.at = this.T + L.vuelve; } if (!g.u && this.T >= g.at) { g.u = this.unidad('soldado', t.x, t.y + .4, { t, i }); g.u.max = g.u.hp = L.vida; t.sale = this.T; } const u = g.u; if (u) { if (u.max !== L.vida) vida(u, L.vida); u.dmg = L.dmg; u.base = L; u.arm = L.escudo; u.hx = t.meta[0] + PUESTO[i][0]; u.hy = t.meta[1] + PUESTO[i][1]; } }); }
+    for (const u of this.tropa) {
+      u.cd -= dt; u.golp -= dt; u.at += dt; u.sin += dt; u.mov = false; const H = u === h;
+      if (u.hp <= 0) { if (H && (u.muerto -= dt) <= 0) { u.hp = u.max; u.e = null; u.ruta = []; u.at = 9; this.dust(u); } continue; }
+      if (u.sin > 2 && u.hp < u.max) u.hp = Math.min(u.max, u.hp + u.max * (H ? .07 : .09) * dt);
+      if (u.esp >= 0) { u.esp += dt; if (!u.dio && u.esp > .62) { u.dio = true; const G = HEROE.golpe; this.ev.push('golpe'); this.fx.push({ k: 'onda', x: u.x, y: u.y + .1, r: G.r, t: 0, l: .6, c: '#ffd347' }); for (const e of this.en) { if (ENEMIGOS[e.k].fly) continue; const p = this.at(e); if (Math.hypot(p.x - u.x, p.y - u.y) < G.r) { this.hurt(e, G.dmg * (1 + w * .13)); e.hit = .09; this.aturde(e, G.aturde); } } for (let i = 0; i < G.abejas; i++) this.abejas.push({ k: u, x: u.x, y: u.y - .5, t: 0, l: 6, d: G.picada * (1 + w * .12), a: i * 1.6 + this.T, e: null }); } if (u.esp > 1) u.esp = -1; continue; }
+      if (u.ruta.length) { u.e && this.suelta(u); const [x, y] = u.ruta[0]; if (this.anda(u, x, y, HEROE.speed, dt)) u.ruta.shift(); continue; }
+      if (u.orden) { if (!this.anda(u, u.hx, u.hy, 1.9, dt)) continue; u.orden = false; }
+      const R = H ? HEROE.radio : 1.2; let e = u.e;
+      if (e) { const p = this.at(e); if (e.hp <= 0 || e.gone || this.left(e) < .9 || Math.hypot(p.x - u.hx, p.y - u.hy) > R + .5 || e.blq !== u && this.en.some(o => o.hp > 0 && !o.blq && !ENEMIGOS[o.k].fly && this.left(o) > 1.1 && (q => q.x > .5 && Math.hypot(q.x - u.hx, q.y - u.hy) < R)(this.at(o)))) { this.suelta(u); e = null; } }
+      if (!e && (e = this.busca(u, R) || u.t && this.tropa.find(o => o.t === u.t && o.hp > 0 && o.e && o.e.hp > 0 && !o.e.gone)?.e)) { u.e = e; u.lado = Math.sign(u.x - this.at(e).x) || 1; if (!e.blq) e.blq = u; }
+      if (e) { const p = this.at(e), S = ENEMIGOS[e.k].size, n = e.blq === u ? 0 : 1 + u.n % 2, x = p.x + u.lado * (.24 + .24 * S), y = p.y + [.04, .3, -.24][n]; if (this.anda(u, x, y, H ? 2.4 : 2, dt)) { u.mov = false; u.sin = 0; u.look = -u.lado; if (u.cd <= 0) { u.cd = u.base.wait; u.at = 0; u.pega = true; } } }
+      else if (this.anda(u, u.hx, u.hy, H ? 2 : 1.6, dt)) u.mov = false;
+      if (u.pega && u.at > .24) { u.pega = false; if (e && e.hp > 0) { this.hurt(e, u.dmg); e.hit = .06; this.ev.push('espada'); const p = this.body(e); this.fx.push({ k: 'tajo', x: p.x, y: p.y - .2, m: u.look, t: 0, l: .2, c: H ? '#ffd347' : '#f4ffe0' }); } }
+    }
+    this.tropa = this.tropa.filter(u => u === h || u.hp > 0 && this.TS.includes(u.t) || (this.suelta(u), false));
+  },
+  // el enemigo frenado se queda peleando. Devuelve true si no avanza
+  combate(e, dt) {
+    const u = e.blq; e.para = false; if (!u) return false; if (u.hp <= 0 || u.e !== e) { e.blq = null; return false; }
+    const p = this.at(e); if (Math.hypot(p.x - u.x, p.y - u.y) > .75 + .3 * ENEMIGOS[e.k].size) return false; e.para = true; if (e.root > 0) return true;
+    e.pt = (e.pt ?? .5) - dt; if (e.pt < .25 && !e.gp) { e.gp = this.T; }
+    if (e.pt <= 0) { e.pt = 1.25; e.gp = 0; u.golp = .22; u.sin = 0; u.hp -= ENEMIGOS[e.k].pega * (1 + (this.wave - 1) * .1) * (u.arm || 1); this.fx.push({ k: 'chip', x: u.x, y: u.y - .4, vx: .6 * -u.look, vy: -.8, t: 0, l: .25 });
+      if (u.hp <= 0) { this.ev.push('caeu'); this.fx.push({ k: 'cae', x: u.x, y: u.y, e: u.k, z: u.t ? TALLA[nv(u.t)] : 1, look: u.look, t: 0, l: 1.7 }); u.muerto = u.base.vuelve; this.suelta(u); } }
+    return e.para; },
+  // ---- torre de hielo: rayo de escarcha que enfría; desde el nivel 3 cada cuarto hechizo congela
+  aimHielo(t, dt) {
+    const L = this.st(t); t.cd -= dt; t.flip += Math.sign(t.face - t.flip) * Math.min(Math.abs(t.face - t.flip), dt * 13);
+    if (t.fire < 0) { t.tgt = this.best(t, L.range); if (!t.tgt) return; t.face = this.body(t.tgt).x >= t.x ? 1 : -1; if (t.cd <= 0) { t.fire = 0; t.shot = false; } return; }
+    t.fire += dt; if (!t.shot && t.fire > .42) { t.shot = true; if (!t.tgt || t.tgt.hp <= 0 || t.tgt.gone) t.tgt = this.best(t, L.range); if (t.tgt) { const m = VARA(t), p = this.body(t.tgt); t.nf = (t.nf || 0) + 1; this.shots.push({ hielo: true, x: m.x, y: m.y, sx: m.x, sy: m.y, tx: p.x, ty: p.y, t: 0, e: t.tgt, L, x2: L.cuarto && t.nf % 4 === 0, k: t }); this.ev.push('hielo'); } }
+    if (t.fire > .95) { t.fire = -1; t.cd = L.wait; } },
+  llegaHielo(s) { const L = s.L; this.fx.push({ k: 'escarcha', x: s.tx, y: s.ty, r: L.area || .45, t: 0, l: .5 });
+    for (const e of this.en) { const q = this.body(e); if (e !== s.e && (!L.area || Math.hypot(q.x - s.tx, q.y - s.ty) > L.area) || e.hp <= 0) continue; this.hurt(e, L.dmg * (e === s.e ? 1 : .8), L.pierce); e.hit = .06; e.frio = L.slowT; e.frioF = ENEMIGOS[e.k].boss ? .85 : L.slow; if (L.congela) this.aturde(e, L.congela, 1); else if (s.x2) this.aturde(e, .8, 1); } },
+  // ---- árbol guardián: puñetazo al suelo que golpea a todos los cercanos
+  aimArbol(t, dt) {
+    const L = this.st(t); t.cd -= dt; if (t.fire < 0) { const e = t.cd <= 0 && this.best(t, L.range - .15); if (e) { t.fire = 0; t.shot = false; t.face = t.flip = this.at(e).x >= t.x ? 1 : -1; } return; }
+    t.fire += dt; if (!t.shot && t.fire > .66) { t.shot = true; t.nf = (t.nf || 0) + 1; this.ev.push('golpe'); this.fx.push({ k: 'onda', x: t.x, y: t.y + .15, r: L.range, t: 0, l: .55, c: L.cura ? '#a6f06a' : '#e9c58a' });
+      for (const e of this.en) { if (ENEMIGOS[e.k].fly) continue; const p = this.at(e); if (Math.hypot(p.x - t.x, p.y - t.y) > L.range + .15) continue; this.hurt(e, L.dmg); e.hit = .08; if (L.aturde) this.aturde(e, L.aturde); else if (L.tercer && t.nf % 3 === 0) this.aturde(e, .5); }
+      if (L.cura) for (const u of this.tropa) if (u.hp > 0 && u.hp < u.max && Math.hypot(u.x - t.x, u.y - t.y) < L.range + .8) { u.hp = Math.min(u.max, u.hp + u.max * L.cura); this.fx.push({ k: 'cura', x: u.x, y: u.y - .5, vx: 0, vy: -.6, t: 0, l: .7 }); } }
+    if (t.fire > 1.3) { t.fire = -1; t.cd = L.wait; } }
+});
+const TALLA = [.82, .9, .98, 1.08];
+// punta de la vara del hechicero
+const VARA = t => { const S = 1.75 * u * fg(t); return { x: t.x + t.face * 146 * S, y: piso(t) - 158 * S }; };
+if (typeof module !== 'undefined') module.exports = { HEROE, TORRES, ENEMIGOS, OLEADAS, DIFICULTAD, PODERES, MEJORAS, Partida, near };
