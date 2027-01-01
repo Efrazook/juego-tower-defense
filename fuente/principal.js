@@ -1,20 +1,29 @@
 // Interfaz: botones, toques, sonido, guardado y bucle principal.
 const $ = i => document.getElementById(i), cv = $('c'), raw = false; let c = cv.getContext('2d');
 const img = s => { const i = new Image(); i.src = s; return i; };
-const GW = 26, FONDO = {}, fondoDe = k => FONDO[k] ||= img(DATA[k].img ? 'data:image/webp;base64,' + DATA[k].img : 'arte/m_' + k + '.webp'); let GH = 13;
-let mapaId = 'bosque', D = DATA.bosque, MAP = fondoDe('bosque');
-const MAP1 = MAP, [CN, AR, HG, CR, OB0, HE, AB] = IMGS.map(s => img('data:image/webp;base64,' + s));
-const HOJA = Object.fromEntries(Object.entries(HOJAS).filter(([, h]) => h.img).map(([k, h]) => [k, img('data:image/webp;base64,' + h.img)]));
+// Las imágenes van sueltas en arte/. Primero bajan las de la portada y las islas; las de la pelea bajan después, mientras se mira el mapa.
+// Cada una se reintenta si falla o si se queda pegada, y lo que ya bajó queda guardado en el navegador.
+const TARDE = [], tarde = s => { const i = new Image(); i.dataset.u = 'arte/' + s; TARDE.push(i); return i; }, ya = i => i.complete && i.naturalWidth > 0;
+const baja1 = i => new Promise((ok, mal) => { let n = 0, w = 0; const u = i.dataset.u || i.getAttribute('src'), pide = () => { clearTimeout(w); w = setTimeout(otra, 25000); i.src = u + (n && !u.startsWith('data:') ? (u.includes('?') ? '&' : '?') + 'r=' + n : ''); }, otra = () => { clearTimeout(w); if (++n > (i.peso ? 5 : 2)) { i.onload = i.onerror = null; mal(new Error('No bajó ' + u)); } else w = setTimeout(pide, 400 * n * n); }; i.onload = () => { clearTimeout(w); i.onload = i.onerror = null; i.decode().catch(() => { }).then(() => ok(i)); }; i.onerror = otra; pide(); });
+const dir = i => i.getAttribute('src') || i.dataset.u; // dirección de una imagen, aunque todavía no baje
+const bajar = i => ya(i) ? Promise.resolve(i) : i.pide ||= baja1(i).finally(() => { i.pide = null; });
+const enFila = async (L, n, f) => { const Q = L.slice(); await Promise.all(Array.from({ length: n }, async () => { while (Q.length) { await bajar(Q.shift()); f?.(); } })); };
+let pelea = null; const bajaPelea = () => pelea ||= enFila(TARDE, 6).catch(e => { pelea = null; throw e; });
+const GW = 26, FONDO = {}, fondoDe = k => FONDO[k] ||= img('arte/m_' + k + '.webp'); let GH = 13;
+let mapaId = 'bosque', D = DATA.bosque, MAP = new Image();
+const MAP1 = MAP, [CN, AR, HG, CR, OB0, HE, AB] = IMGS.map(tarde);
+const HOJA = { soldado: tarde('e_soldado.webp'), heroe: tarde('e_heroe.webp') };
 // Los mapas pintados y los monstruos de los capítulos nuevos van en la carpeta arte/ y se bajan al abrir su mapa.
-const hojaDe = k => HOJA[k] ||= img('arte/e_' + k + '.webp'), CARGAS = {}, baja = (i, malo) => i.decode().catch(e => { malo(); throw e; });
-const carga = k => CARGAS[k] ||= Promise.all([baja(fondoDe(k), () => delete FONDO[k]), ...[...new Set(MAPAS[k].olas.flat().map(w => w[0]))].map(e => baja(hojaDe(e), () => delete HOJA[e]))]).catch(e => { delete CARGAS[k]; throw e; });
-const MED = Object.fromEntries(Object.entries(MEDS).map(([k, s]) => [k, img('data:image/webp;base64,' + s)]));
-const UI = Object.fromEntries(Object.entries(UIS).map(([k, s]) => [k, img('data:image/webp;base64,' + s)]));
-const BODY = Object.fromEntries(Object.entries(TDIB).map(([k, v]) => [k, v.map(s => img('data:image/webp;base64,' + s))]));
+const hojaDe = k => HOJA[k] ||= img('arte/e_' + k + '.webp'), CARGAS = {}, baja = (i, malo) => bajar(i).catch(e => { malo(); throw e; });
+const falta1 = k => { const L = [...TARDE, fondoDe(k), ...[...new Set(MAPAS[k].olas.flat().map(w => w[0]))].map(hojaDe)]; return Math.floor(L.filter(ya).length / L.length * 100); };
+const carga = k => CARGAS[k] ||= Promise.all([bajaPelea(), baja(fondoDe(k), () => delete FONDO[k]), ...[...new Set(MAPAS[k].olas.flat().map(w => w[0]).concat('rata'))].map(e => baja(hojaDe(e), () => delete HOJA[e]))]).catch(e => { delete CARGAS[k]; throw e; });
+const MED = Object.fromEntries(Object.entries(MEDS).map(([k, s]) => [k, tarde(s)]));
+const UI = Object.fromEntries(Object.entries(UIS).map(([k, s]) => [k, k in PRONTO ? Object.assign(new Image(), { peso: PRONTO[k] }) : tarde(s)]));
+const BODY = Object.fromEntries(Object.entries(TDIB).map(([k, v]) => [k, v.map(tarde)]));
 let OB = OB0, ROADS = D.roads.map(smooth), RIV = smooth(D.river), END = D.roads[0].at(-1), CAL = [1, 1];
 // los mapas pintados tienen otros puntos: sus partidas van en una clave nueva (las estrellas no cambian)
 const clave = k => 'torres-' + k + '-p';
-function cargaMapa(k) { if (k !== mapaId) { mapaId = k; D = DATA[k]; MAP = fondoDe(k); for (const o in FONDO) if (o !== k && o !== 'bosque') { delete FONDO[o]; delete CARGAS[o]; } GH = D.gh || 13; ROADS = D.roads.map(smooth); RIV = smooth(D.river); END = D.roads[0].at(-1); OB = D.seco ? tinteHoja(...D.tinte) : OB0; preparaMapa(); } const P = new Partida(D, GW, GH); for (let d = .1; ; d += .1) { const p = P.at({ lane: 0, d }); if (P.dentro(p.x, p.y, .8) || d > 6) { CAL = [p.x, p.y]; break; } } }
+function cargaMapa(k) { MAP = fondoDe(k); if (k !== mapaId) { mapaId = k; D = DATA[k]; for (const o in FONDO) if (o !== k && o !== 'bosque') { delete FONDO[o]; delete CARGAS[o]; } GH = D.gh || 13; ROADS = D.roads.map(smooth); RIV = smooth(D.river); END = D.roads[0].at(-1); OB = D.seco ? tinteHoja(...D.tinte) : OB0; preparaMapa(); } const P = new Partida(D, GW, GH); for (let d = .1; ; d += .1) { const p = P.at({ lane: 0, d }); if (P.dentro(p.x, p.y, .8) || d > 6) { CAL = [p.x, p.y]; break; } } }
 let J = new Partida(D, GW, GH), T = 0, en = [], TS = [], shots = [], fx = [], ghost = null, sel = null, kind = null, spot = null, pick = null, poder = null, mando = null, diff = 1, speed = 1, pause = false, playing = false, saved = null, mute = false;
 const sync = () => { T = J.T; en = J.en; TS = J.TS; shots = J.shots; fx = J.fx; };
 // ---- pantalla: siempre horizontal. Con el teléfono parado, todo el juego se gira un cuarto de vuelta.
@@ -84,9 +93,9 @@ function aro() {
   if (nuevo) { box.style.animation = 'none'; box.offsetWidth; box.style.animation = ''; }
   const its = [];
   if (sel) { const Q = TORRES[sel.k], o = J.options(sel);
-    o.forEach((to, i) => { const N = Q.lv[to]; its.push({ id: 'up' + i, v: to, x: o.length === 1 ? 0 : i ? 52 : -52, y: o.length === 1 ? -64 : -46, ic: to < 3 ? sv('<path d="M12 21V5M5 11l7-7 7 7" stroke="#a6ea6f" stroke-width="4"/>') : '<img alt="" src="' + MED[sel.k + to].src + '">', med: to > 2, n: N.cost, poor: J.gold < N.cost, t: N.name || Q.name + ' nivel ' + (to + 1), d: (q => q ? q[0].toUpperCase() + q.slice(1) + '. ' : '')(to === 2 ? Q.n3 : N.info) + sube(sel, to) }); });
+    o.forEach((to, i) => { const N = Q.lv[to]; its.push({ id: 'up' + i, v: to, x: o.length === 1 ? 0 : i ? 52 : -52, y: o.length === 1 ? -64 : -46, ic: to < 3 ? sv('<path d="M12 21V5M5 11l7-7 7 7" stroke="#a6ea6f" stroke-width="4"/>') : '<img alt="" src="' + dir(MED[sel.k + to]) + '">', med: to > 2, n: N.cost, poor: J.gold < N.cost, t: N.name || Q.name + ' nivel ' + (to + 1), d: (q => q ? q[0].toUpperCase() + q.slice(1) + '. ' : '')(to === 2 ? Q.n3 : N.info) + sube(sel, to) }); });
     its.push({ id: 'sell', v: 'sell', x: 0, y: 64, ic: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#c98a1e"/><circle cx="11" cy="11" r="8.5" fill="#ffd04d"/></svg>', n: '+' + J.value(sel), t: sel.fresh ? 'Deshacer' : 'Vender', d: sel.fresh ? 'Te devuelve todas las monedas.' : 'Te devuelve ' + J.value(sel) + ' monedas.' });
-    if (sel.k === 'cuartel') its.push({ id: 'reunion', v: 'reunion', x: 66, y: 34, ic: '<img alt="" src="' + UI.mover.src + '">', med: true, n: 'Mover', t: 'Mover soldados', d: 'Elige en qué parte del camino se paran.' });
+    if (sel.k === 'cuartel') its.push({ id: 'reunion', v: 'reunion', x: 66, y: 34, ic: '<img alt="" src="' + dir(UI.mover) + '">', med: true, n: 'Mover', t: 'Mover soldados', d: 'Elige en qué parte del camino se paran.' });
     if (pick == null) { const L = J.st(sel); tip.innerHTML = '<b></b><span></span>'; tip.firstChild.textContent = Q.name + (L.name ? ': ' + L.name : ', nivel ' + (sel.lv + 1)); tip.lastChild.textContent = o.length ? 'Toca una opción para ver qué hace.' : 'Ya está en su mejora máxima.'; tip.hidden = false; }
   } else Object.keys(TORRES).forEach((k, i) => { const Q = TORRES[k], n = Q.lv[0].cost; its.push({ id: 'c_' + k, v: k, x: Math.round(Math.sin(i * .8976) * 86), y: Math.round(-Math.cos(i * .8976) * 86), ic: '<img alt="" src="' + $(k).firstElementChild.src + '">', n, poor: J.gold < n, t: Q.name, d: Q.info }); });
   box.classList.toggle('siete', !sel);
@@ -140,7 +149,7 @@ const FICHA = {
   langosta: ['Elfa langosta', 'Vuela y con su guadaña deja quieta por un momento a la torre más cercana. No juntes todas tus torres.'], coloso: ['Coloso de Sal', 'El jefe del desierto total. Cuando golpea el suelo deja quietas a tres torres y hiere a toda la tropa.'],
   mapache: ['Goblin mapache', 'Corre con su saco lleno. Si llega te quita una vida y te roba 25 monedas.'], rinoceronte: ['Orco rinoceronte', 'Guardia con coraza que embiste con su escudo. Frénalo con hielo y gástalo con cristal, hongo o árbol.'],
   gargola: ['Gárgola búho', 'Vuela y cada cierto rato se cierra como estatua: mientras dura, casi nada la daña.'], sediento: ['El Rey Sediento', 'Se guardó toda el agua del mundo. Golpea con su tridente, deja quietas a tres torres y, cuando se ve mal, bebe y recupera vida.'] };
-function retrato(cn, k) { if (!HOJA[k]?.naturalWidth) { hojaDe(k).decode().then(() => retrato(cn, k)).catch(() => { }); return; } const H = HOJAS[k], q = cn.getContext('2d'), S = cn.width, z = S / H.h * (ENEMIGOS[k].fly ? .95 : 1.05), n = H.m; q.clearRect(0, 0, S, S); q.drawImage(HOJA[k], n % 9 * H.w, (n / 9 | 0) * H.h, H.w, H.h, S / 2 - H.cx[1] * z, S * .04, H.w * z, H.h * z); }
+function retrato(cn, k) { if (!HOJA[k]?.naturalWidth) { bajar(hojaDe(k)).then(() => retrato(cn, k)).catch(() => { }); return; } const H = HOJAS[k], q = cn.getContext('2d'), S = cn.width, z = S / H.h * (ENEMIGOS[k].fly ? .95 : 1.05), n = H.m; q.clearRect(0, 0, S, S); q.drawImage(HOJA[k], n % 9 * H.w, (n / 9 | 0) * H.h, H.w, H.h, S / 2 - H.cx[1] * z, S * .04, H.w * z, H.h * z); }
 function ficha() {
   const k = nuevos.shift(), antes = pause; if (!k) return; pause = true; cerrar(); $('stars').replaceChildren(); retrato($('foto'), k); 
   show(FICHA[k][0], FICHA[k][1], [['Entendido', () => { $('over').hidden = true; $('foto').hidden = true; pause = antes; ui(); cv.focus({ preventScroll: true }); }, 'main']]); $('foto').hidden = false; ui();
@@ -246,4 +255,10 @@ function loop(t) {
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ v: 3, saved, diff }));
 const start = d => { talla(); saved = d?.v === 3 && d.saved || load(); try { localStorage.removeItem('torres-bosque-1'); localStorage.removeItem('torres-bosque-2'); } catch { } if (d?.diff != null) diff = d.diff; mapa(); if (location.hash !== '#mapa') portada(); else $('portada').hidden = true; };
 window.__t = { get vivos() { return [VIVOS.length, D.props.length + DECO.length]; }, ENEMIGOS, HOJAS, get J() { return J; }, step, draw, tap, begin, mapa, prog, mundo, GW, get GH() { return GH; }, carga, cam, get D() { return D; }, pant: (x, y) => { const a = px(x), b = py(y); return girado ? [VH - b, a] : [a, b]; }, talla, set sel(t) { cerrar(); sel = t; ui(); }, get mando() { return mando; }, mar, LUGARES, siguiente, get mapaId() { return mapaId; }, get tuto() { return tuto; } };
-Promise.all([MAP, ...Object.values(BODY).flat(), ...Object.values(MED), ...Object.values(UI), CN, AR, HG, CR, OB0, HE, AB, ...Object.values(HOJA)].map(i => i.decode()).concat(document.fonts?.load('20px Lilita').catch(() => 0))).then(() => { { const q = $('heroe').firstElementChild.getContext('2d'), i = UI.heroe, z = i.width * .62; q.drawImage(i, i.width * .2, 0, z, z, 4, 8, 112, 112); } hot?.ready ? hot.ready(start) : start(); $('comenzar').disabled = false; $('pc').textContent = 'Comenzar partida'; requestAnimationFrame(t => { last = t - 40; loop(t); }); });
+window.arranco = true;
+{
+  const P = Object.keys(PRONTO).map(k => { UI[k].dataset.u = (UIS[k].startsWith('data:') ? '' : 'arte/') + UIS[k]; return UI[k]; }), todo = P.reduce((a, i) => a + i.peso, 0), pinta = () => avance(.45 + .55 * P.reduce((a, i) => a + (ya(i) ? i.peso : 0), 0) / todo);
+  const parte = () => { pinta(); enFila([...P, $('pimg')], 6, pinta).then(() => Promise.race([document.fonts?.load('20px Lilita').catch(() => 0), new Promise(r => setTimeout(r, 3000))])).then(empieza, () => reintenta(parte)); };
+  const empieza = () => { { const q = $('heroe').firstElementChild.getContext('2d'), i = UI.heroe, z = i.width * .62; q.drawImage(i, i.width * .2, 0, z, z, 4, 8, 112, 112); } hot?.ready ? hot.ready(start) : start(); $('comenzar').disabled = false; $('pc').textContent = 'Comenzar partida'; requestAnimationFrame(t => { last = t - 40; loop(t); }); setTimeout(() => bajaPelea().then(() => Object.keys(prog.est).length || carga('bosque')).catch(() => { }), 250); };
+  parte();
+}
