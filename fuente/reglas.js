@@ -4,6 +4,7 @@
 // Cada torre: niveles 1, 2 y 3, y dos especialidades de nivel 4 (posiciones 3 y 4). Desde el nivel 3 cada una gana un efecto (n3) que conserva en el 4:
 // sexta = cada sexta flecha pega doble, charco = segundos que queda la miel en el suelo, venT = duración del veneno, corta = segundos sin poder curarse.
 // abejas = las que suelta cada explosión, contagia = el veneno pasa a los de al lado si el envenenado muere.
+const LLEVA = 5; // cuántas torres distintas se llevan a una partida
 const TORRES = {
   flecha: { name: 'Flechas', info: 'Rápida. Alcanza a los voladores.', n3: 'cada sexta flecha pega doble', air: true, lv: [
     { cost: 70, range: 2.7, dmg: 15, wait: .1 },
@@ -299,7 +300,7 @@ class Partida {
     if (saved) { Object.assign(this, { diff: saved.diff, gold: saved.gold, lives: saved.lives, max: saved.max || VIDAS, wave: saved.wave, kills: saved.kills }); for (const [k, x, y, lv, spent, meta] of saved.towers.map(q => saved.v === 4 || q[3] < 2 ? q : [q[0], q[1], q[2], q[3] + 1, q[4]])) if (TORRES[k] && this.sitio(x, y, .1)) { const t = this.make(k, x, y, lv, spent); if (meta) t.meta = meta; } }
     this.iniciaHeroe(saved && saved.heroe);
   }
-  save() { return { v: 4, diff: this.diff, gold: this.gold, lives: this.lives, max: this.max, wave: this.wave, kills: this.kills, towers: this.TS.map(t => [t.k, t.x, t.y, t.lv, t.spent, ...(t.meta ? [t.meta] : [])]), heroe: [+this.heroe.hx.toFixed(2), +this.heroe.hy.toFixed(2)] }; }
+  save() { return { v: 4, diff: this.diff, gold: this.gold, lives: this.lives, max: this.max, wave: this.wave, kills: this.kills, towers: this.TS.map(t => [t.k, t.x, t.y, t.lv, t.spent, ...(t.meta ? [t.meta] : [])]), ...(this.mazo ? { mazo: this.mazo } : {}), heroe: [+this.heroe.hx.toFixed(2), +this.heroe.hy.toFixed(2)] }; }
   make(k, x, y, lv = 0, spent = 0) { const t = { k, x, y, lv, spent, cd: .4, row: 1, face: 1, flip: 1, fire: -1, tgt: null, shot: false, poseT: 9, born: this.T, fresh: false }; if (k === 'cuartel') { let m = 99; for (const R of this.roads) for (const p of R) { const l = Math.hypot(p[0] - x, p[1] - y) + (p[1] < y && Math.abs(p[0] - x) < 1.1 ? 1.3 : 0); if (l < m && this.dentro(p[0], p[1], .6)) { m = l; t.meta = [+p[0].toFixed(2), +p[1].toFixed(2)]; } } } this.TS.push(t); return t; }
   dentro(x, y, m = 0) { return x >= m && y >= m && x <= this.GW - m && y <= this.GH - m; }
   st(t) { return this.tab[t.k][t.lv]; }
@@ -524,4 +525,4 @@ Object.assign(Partida.prototype, {
 const TALLA = [.82, .9, .98, 1.08];
 // punta de la vara del hechicero
 const VARA = t => { const S = 1.75 * u * fg(t); return { x: t.x + t.face * 146 * S, y: piso(t) - 158 * S }; };
-if (typeof module !== 'undefined') module.exports = { MAPAS, HEROE, TORRES, ENEMIGOS, OLEADAS, DIFICULTAD, PODERES, MEJORAS, Partida, near };
+if (typeof module !== 'undefined') module.exports = { LLEVA, MAPAS, HEROE, TORRES, ENEMIGOS, OLEADAS, DIFICULTAD, PODERES, MEJORAS, Partida, near };
